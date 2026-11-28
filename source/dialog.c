@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "menu.h"
+#include "saves.h"
 #include "libfont.h"
 #include "ps2pad.h"
 

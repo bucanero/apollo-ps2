@@ -248,91 +248,91 @@ msgstr "Salvataggio importato con successo:"
 msgid "Error! Couldn't import save:"
 msgstr "Errore! Impossibile importare il salvataggio:"
 
-#: main.c:172 main.c:182 main.c:186 main.c:191 main.c:195
+#: main.c:173 main.c:183 main.c:187 main.c:192 main.c:196
 msgid "Back"
 msgstr "Indietro"
 
-#: main.c:172 menu_cheats.c:256 menu_main.c:158
+#: main.c:173 menu_cheats.c:256 menu_main.c:158
 msgid "Details"
 msgstr "Dettagli"
 
-#: main.c:172 main.c:186
+#: main.c:173 main.c:187
 msgid "Refresh"
 msgstr "Aggiorna"
 
-#: main.c:172 main.c:186 main.c:191 main.c:195
+#: main.c:173 main.c:187 main.c:192 main.c:196
 msgid "Select"
 msgstr "Seleziona"
 
-#: main.c:176
+#: main.c:177
 msgid "Exit"
 msgstr "Esci"
 
-#: main.c:176
+#: main.c:177
 msgid "Value Down"
 msgstr "Diminuisci Valore"
 
-#: main.c:176
+#: main.c:177
 msgid "Value Up"
 msgstr "Aumenta Valore"
 
-#: main.c:195
+#: main.c:196
 msgid "View Code"
 msgstr "Visualizza Codice"
 
-#: main.c:351
+#: main.c:413
 msgid "Memory Card 1"
 msgstr "Memory Card 1"
 
-#: main.c:351
+#: main.c:413
 msgid "Memory Card 2"
 msgstr "Memory Card 2"
 
-#: main.c:356
+#: main.c:418
 msgid "Select Memory Card"
 msgstr "Seleziona Memory Card"
 
-#: main.c:401
+#: main.c:463
 msgid "Apollo Disc (cdfs:/)"
 msgstr "Disco Apollo (cdfs:/)"
 
-#: main.c:402
+#: main.c:464
 msgid "USB Storage (mass:/)"
 msgstr "Storage USB (mass:/)"
 
-#: main.c:403
+#: main.c:465
 msgid "Host (host:/)"
 msgstr "Host (host:/)"
 
-#: main.c:418
+#: main.c:480
 msgid "Online Database"
 msgstr "Database Online"
 
-#: main.c:423
+#: main.c:485
 msgid "Select Save Database"
 msgstr "Seleziona Database Salvataggi"
 
-#: main.c:468
+#: main.c:530
 msgid "MemCard Saves"
 msgstr "Salvataggi MemCard"
 
-#: main.c:469
+#: main.c:531
 msgid "External Saves"
 msgstr "Salvataggi Esterni"
 
-#: main.c:470 main.c:471
+#: main.c:532 main.c:533
 msgid "Virtual MemCard"
 msgstr "MemCard Virtuale"
 
-#: main.c:472
+#: main.c:534
 msgid "Saves Database"
 msgstr "Database Salvataggi"
 
-#: main.c:473
+#: main.c:535
 msgid "User Tools"
 msgstr "Strumenti Utente"
 
-#: main.c:638
+#: main.c:702
 msgid "Successfully installed local application data"
 msgstr "Dati applicazione locale installati con successo"
 
@@ -800,113 +800,121 @@ msgstr "per ID Titolo"
 msgid "by Type"
 msgstr "per Tipo"
 
-#: settings.c:26
+#: settings.c:24
+msgid "Auto"
+msgstr "Auto"
+
+#: settings.c:27
 msgid "Background Music"
 msgstr "Musica di Sottofondo"
 
-#: settings.c:32
+#: settings.c:33
 msgid "Menu Animations"
 msgstr "Animazioni Menu"
 
-#: settings.c:38
+#: settings.c:39
 msgid "Sort Saves"
 msgstr "Ordina Salvataggi"
 
-#: settings.c:44
+#: settings.c:45
 msgid "External Saves Source"
 msgstr "Sorgente Salvataggi Esterni"
 
-#: settings.c:50
+#: settings.c:51
+msgid "Video Mode (on restart)"
+msgstr "Modalità Video (al riavvio)"
+
+#: settings.c:57
 msgid "Check for Updates"
 msgstr "Cerca Aggiornamenti"
 
-#: settings.c:64
+#: settings.c:71
 msgid "Clear Local Cache"
 msgstr "Svuota Cache Locale"
 
-#: settings.c:70
+#: settings.c:77
 msgid "Debug Log"
 msgstr "Log Debug"
 
-#: settings.c:116
+#: settings.c:132
 #, c-format
 msgid "RAM cache cleaned (%d files)"
 msgstr "Cache RAM pulita (%d file)"
 
-#: settings.c:123
+#: settings.c:139
 msgid "Local cache folder cleaned:"
 msgstr "Cartella cache locale pulita:"
 
-#: settings.c:132
+#: settings.c:148
 msgid "Error! Can't download data update pack!"
 msgstr "Errore! Impossibile scaricare il pacchetto di aggiornamento dati!"
 
-#: settings.c:137
+#: settings.c:153
 #, c-format
 msgid "Successfully updated %d data files!"
 msgstr "Aggiornati con successo %d file di dati!"
 
-#: settings.c:139
+#: settings.c:155
 msgid "Error! Can't extract data update pack!"
 msgstr "Errore! Impossibile estrarre il pacchetto di aggiornamento dati!"
 
-#: settings.c:187
+#: settings.c:203
 msgid "(PS2 Network Adapter and DHCP required)"
 msgstr "(richiesti Network Adapter PS2 e DHCP)"
 
-#: settings.c:187
+#: settings.c:203
 msgid "Can't check for updates: no network connection"
 msgstr "Impossibile cercare aggiornamenti: nessuna connessione"
 
-#: settings.c:194 settings.c:208
+#: settings.c:210 settings.c:224
 msgid "Can't check for updates:"
 msgstr "Impossibile cercare aggiornamenti:"
 
-#: settings.c:194
+#: settings.c:210
 msgid "GitHub couldn't be reached"
 msgstr "GitHub non raggiungibile"
 
-#: settings.c:208
+#: settings.c:224
 msgid "unexpected reply from GitHub"
 msgstr "risposta inattesa da GitHub"
 
-#: settings.c:220
+#: settings.c:236
 #, c-format
 msgid "Apollo Save Tool v%s is up to date"
 msgstr "Apollo Save Tool v%s è aggiornato"
 
-#: settings.c:221
+#: settings.c:237
 msgid "Latest release:"
 msgstr "Ultima versione:"
 
-#: settings.c:231
+#: settings.c:247
 msgid "Download it from:"
 msgstr "Scaricala da:"
 
-#: settings.c:231 settings.c:235
+#: settings.c:247 settings.c:251
 msgid "New version available:"
 msgstr "Nuova versione disponibile:"
 
-#: settings.c:235
+#: settings.c:251
 msgid "Download update to:"
 msgstr "Scaricare l'aggiornamento in:"
 
-#: settings.c:238
+#: settings.c:254
 msgid "Update downloaded to:"
 msgstr "Aggiornamento scaricato in:"
 
-#: settings.c:240
+#: settings.c:256
 msgid "Error! Can't download the update"
 msgstr "Errore! Impossibile scaricare l'aggiornamento"
 
-#: settings.c:294
+#: settings.c:310
 msgid "Debug Logging Disabled"
 msgstr "Log Debug Disabilitato"
 
-#: settings.c:301
+#: settings.c:317
 msgid "Error! Can't create the log file:"
 msgstr "Errore! Impossibile creare il file di log:"
 
-#: settings.c:305
+#: settings.c:321
 msgid "Debug Logging Enabled!"
 msgstr "Log Debug Abilitato!"

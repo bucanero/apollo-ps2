@@ -140,7 +140,7 @@ For full coverage (rarer kanji, symbols like `①`) and smoother text, copy an O
 
 Apollo uses the language set in the console's System Configuration, and English for languages it doesn't have.
 
-The translations are built into the app (`data/langs/lang_xx.po`). A `lang_xx.po` file in `mass:/APOLLO/DATA/` (USB drive) is used instead of the built-in one, to try out a new or updated translation without rebuilding Apollo. To add a language or fix a translation, start from [`docs/translate.po`](docs/translate.po), the template with all the text in the app. Korean and Chinese aren't supported yet: they need a font with their characters.
+The translations are built into the app (`data/langs/lang_xx.po`, where `xx` is `ja`, `fr`, `es`, `de`, `it`, `nl`, `pt` or `ru`). A `lang_xx.po` file in `mass:/APOLLO/DATA/` (USB drive) is used instead of the built-in one, to try out a new or updated translation without rebuilding Apollo. To add a language or fix a translation, start from [`docs/translate.po`](docs/translate.po), the template with all the text in the app. Korean and Chinese aren't supported yet: they need a font with their characters.
 
 ### PS2
 

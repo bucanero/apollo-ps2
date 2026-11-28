@@ -57,7 +57,7 @@ static void drawDialog(const char* msg, const char *dialog_opts[], int selected)
         }
     }
 
-    DrawFormatString(0, dialog_rect.y + DIALOG_WINDOW_HEIGHT - 30, "\x10 %s   \x13 %s", _("OK"), _("Cancel"));
+    DrawFormatString(0, dialog_rect.y + DIALOG_WINDOW_HEIGHT - 30, "%c %s   %c %s", CHAR_BTN_X, _("OK"), CHAR_BTN_O, _("Cancel"));
     SetFontAlign(FONT_ALIGN_LEFT);
 }
 
@@ -69,8 +69,8 @@ int show_dialog(int tdialog, const char * format, ...)
     const char* ok_opt[] = {ok_str, NULL};
     const char* yesno_opt[] = {yesno_str, NULL};
 
-    snprintf(ok_str, sizeof(ok_str), "\x10 %s", _("OK"));
-    snprintf(yesno_str, sizeof(yesno_str), "\x10 %s   \x13 %s", _("Yes"), _("No"));
+    snprintf(ok_str, sizeof(ok_str), "%c %s", CHAR_BTN_X, _("OK"));
+    snprintf(yesno_str, sizeof(yesno_str), "%c %s   %c %s", CHAR_BTN_X, _("Yes"), CHAR_BTN_O, _("No"));
 
     va_start(opt, format);
     vsnprintf(buf, sizeof(buf), format, opt);

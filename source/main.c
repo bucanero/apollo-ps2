@@ -170,30 +170,30 @@ static const char* get_menu_help(int id)
 	case MENU_USB_SAVES:
 	case MENU_MEMCARD_SAVES:
 	case MENU_ONLINE_DB:
-		snprintf(prompt, sizeof(prompt), "\x10 %s    \x13 %s    \x12 %s    \x11 %s", _("Select"), _("Back"), _("Details"), _("Refresh"));
+		snprintf(prompt, sizeof(prompt), "%c %s    %c %s    %c %s    %c %s", CHAR_BTN_X, _("Select"), CHAR_BTN_O, _("Back"), CHAR_BTN_T, _("Details"), CHAR_BTN_S, _("Refresh"));
 		break;
 
 	case MENU_HEX_EDITOR:
-		snprintf(prompt, sizeof(prompt), "\x10 %s  \x11 %s   \x13 %s", _("Value Up"), _("Value Down"), _("Exit"));
+		snprintf(prompt, sizeof(prompt), "%c %s  %c %s   %c %s", CHAR_BTN_X, _("Value Up"), CHAR_BTN_S, _("Value Down"), CHAR_BTN_O, _("Exit"));
 		break;
 
 	case MENU_CREDITS:
 	case MENU_PATCH_VIEW:
 	case MENU_SAVE_DETAILS:
-		snprintf(prompt, sizeof(prompt), "\x13 %s", _("Back"));
+		snprintf(prompt, sizeof(prompt), "%c %s", CHAR_BTN_O, _("Back"));
 		break;
 
 	case MENU_USER_BACKUP:
-		snprintf(prompt, sizeof(prompt), "\x10 %s    \x13 %s    \x11 %s", _("Select"), _("Back"), _("Refresh"));
+		snprintf(prompt, sizeof(prompt), "%c %s    %c %s    %c %s", CHAR_BTN_X, _("Select"), CHAR_BTN_O, _("Back"), CHAR_BTN_S, _("Refresh"));
 		break;
 
 	case MENU_SETTINGS:
 	case MENU_CODE_OPTIONS:
-		snprintf(prompt, sizeof(prompt), "\x10 %s    \x13 %s", _("Select"), _("Back"));
+		snprintf(prompt, sizeof(prompt), "%c %s    %c %s", CHAR_BTN_X, _("Select"), CHAR_BTN_O, _("Back"));
 		break;
 
 	case MENU_PATCHES:
-		snprintf(prompt, sizeof(prompt), "\x10 %s    \x12 %s    \x13 %s", _("Select"), _("View Code"), _("Back"));
+		snprintf(prompt, sizeof(prompt), "%c %s    %c %s    %c %s", CHAR_BTN_X, _("Select"), CHAR_BTN_T, _("View Code"), CHAR_BTN_O, _("Back"));
 		break;
 
 	default:

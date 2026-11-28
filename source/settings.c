@@ -21,6 +21,7 @@ static const char* ext_src[MAX_USB_DEVICES+1] = {USB_PATH, HOST_PATH, DISC_PATH,
 // Static text marked with _i18n(): translate_settings() translates it at start-up
 
 static const char* sort_opt[] = {_i18n("Disabled"), _i18n("by Name"), _i18n("by Title ID"), _i18n("by Type"), NULL};
+static const char* video_opt[] = {_i18n("Auto"), "NTSC", "PAL", NULL};
 
 menu_option_t menu_options[] = {
 	{ .name = _i18n("Background Music"), 
@@ -46,6 +47,12 @@ menu_option_t menu_options[] = {
 		.type = APP_OPTION_LIST,
 		.value = &apollo_config.storage,
 		.callback = storage_callback
+	},
+	{ .name = _i18n("Video Mode (on restart)"),
+		.options = (char**) video_opt,
+		.type = APP_OPTION_LIST,
+		.value = &apollo_config.video_mode,
+		.callback = video_callback
 	},
 	{ .name = _i18n("Check for Updates"), 
 		.options = NULL, 
@@ -85,6 +92,9 @@ void translate_settings(void)
 	for (int i = 0; sort_opt[i]; i++)
 		sort_opt[i] = _(sort_opt[i]);
 
+	for (int i = 0; video_opt[i]; i++)
+		video_opt[i] = _(video_opt[i]);
+
 }
 
 
@@ -96,6 +106,12 @@ void music_callback(int sel)
 		music_play();
 	else
 		music_pause();
+}
+
+// the GS video mode is set when the renderer is created: applies on the next start
+void video_callback(int sel)
+{
+	apollo_config.video_mode = sel;
 }
 
 void sort_callback(int sel)
@@ -459,6 +475,9 @@ static int read_settings_file(const char* dir, app_config_t* config)
 	file_data->user_id = config->user_id;
 	memcpy(config, file_data, file_size);
 	free(file_data);
+
+	if (config->video_mode > VIDEO_MODE_PAL)
+		config->video_mode = VIDEO_MODE_AUTO;
 
 	LOG("Settings loaded from %s: UserID (%08x)", filePath, config->user_id);
 	return 1;

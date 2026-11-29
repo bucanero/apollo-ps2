@@ -1237,12 +1237,12 @@ list_t * ReadBackupList(const char* userPath)
 	item->path = strdup(menu_options[3].options[apollo_config.storage]);
 	item->type = FILE_TYPE_ZIP;
 	list_append(list, item);
-/*
+
 	item = _createIconEntry(0, CHAR_ICON_NET, _("Network Tools"));
-	item->path = strdup(MC0_PATH);
+	item->path = strdup("");
 	item->type = FILE_TYPE_NET;
 	list_append(list, item);
-*/
+
 	return list;
 }
 
@@ -1258,10 +1258,13 @@ int ReadBackupCodes(save_entry_t * bup)
 
 	case FILE_TYPE_NET:
 		bup->codes = list_alloc();
-//		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("URL link Downloader (http, https, ftp, ftps)"), CMD_URL_DOWNLOAD);
-//		list_append(bup->codes, cmd);
-		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
+		// asks for the URL with the on-screen keyboard, and saves the file to the root of the storage picked
+		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("URL link Downloader (http, https)"), CMD_CODE_NULL);
+		cmd->options_count = 1;
+		cmd->options = _createExtOptions(1, _("Download to Storage"), CMD_URL_DOWNLOAD);
 		list_append(bup->codes, cmd);
+//		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
+//		list_append(bup->codes, cmd);
 		return list_count(bup->codes);
 /*
 	case FILE_TYPE_PRX:

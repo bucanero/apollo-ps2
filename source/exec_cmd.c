@@ -1270,15 +1270,32 @@ if(0)//		if (entry->flags & SAVE_FLAG_PSP && !psp_EncryptSavedata(entry->path, f
 		show_message(_("Error! File %s couldn't be imported"), filename);
 }
 
-static void downloadLink(const char* path)
+// Downloads a URL typed with the on-screen keyboard to the root of a storage device
+static void downloadLink(int dst)
 {
 	char url[256] = "http://";
 	char out_path[256];
+	char name[256];
+	const char *host, *file;
 
 	if (!osk_dialog_get_text(_("Download URL"), url, sizeof(url)))
 		return;
 
-	snprintf(out_path, sizeof(out_path), "%s%s", path, strrchr(url, '/')+1);
+	// the file name is the last part of the URL path, without a query or fragment
+	// ("http://host/dir/file.zip?x=1" -> "file.zip")
+	host = strstr(url, "://");
+	host = host ? host + 3 : url;
+	snprintf(name, sizeof(name), "%.*s", (int) strcspn(host, "?#"), host);
+	file = strrchr(name, '/');
+
+	if (!file || !file[1])
+	{
+		show_message("%s\n%s", _("Error! The URL has no file name:"), url);
+		return;
+	}
+
+	if (!_set_dest_path(out_path, dst, file + 1))
+		return;
 
 	if (http_download(url, NULL, out_path, 1))
 		show_message("%s\n%s", _("File successfully downloaded to:"), out_path);
@@ -1436,12 +1453,11 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 			extractArchive(code->file);
 			code->activated = 0;
 			break;
-/*
 		case CMD_URL_DOWNLOAD:
-			downloadLink(selected_entry->path);
+			downloadLink(codecmd[1]);
 			code->activated = 0;
 			break;
-
+/*
 		case CMD_NET_WEBSERVER:
 //			enableWebServer(dbg_simpleWebServerHandler, NULL, 8080);
 			code->activated = 0;

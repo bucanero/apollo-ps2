@@ -14,11 +14,11 @@ msgstr ""
 "X-Poedit-KeywordsList: _;_i18n\n"
 "X-Poedit-SearchPath-0: .\n"
 
-#: dialog.c:60
+#: dialog.c:60 dialog.c:300
 msgid "Cancel"
 msgstr ""
 
-#: dialog.c:60 dialog.c:72
+#: dialog.c:60 dialog.c:72 dialog.c:198 dialog.c:300
 msgid "OK"
 msgstr ""
 
@@ -28,6 +28,18 @@ msgstr ""
 
 #: dialog.c:73
 msgid "Yes"
+msgstr ""
+
+#: dialog.c:194 dialog.c:300
+msgid "Space"
+msgstr ""
+
+#: dialog.c:196 dialog.c:300
+msgid "Delete"
+msgstr ""
+
+#: dialog.c:300 main.c:173 main.c:187 main.c:192 main.c:196
+msgid "Select"
 msgstr ""
 
 #: exec_cmd.c:67
@@ -231,23 +243,27 @@ msgstr ""
 msgid "File successfully imported to:"
 msgstr ""
 
-#: exec_cmd.c:1278
+#: exec_cmd.c:1281
 msgid "Download URL"
 msgstr ""
 
-#: exec_cmd.c:1284
+#: exec_cmd.c:1293
+msgid "Error! The URL has no file name:"
+msgstr ""
+
+#: exec_cmd.c:1301
 msgid "File successfully downloaded to:"
 msgstr ""
 
-#: exec_cmd.c:1286
+#: exec_cmd.c:1303
 msgid "Error! File couldn't be downloaded"
 msgstr ""
 
-#: exec_cmd.c:1346
+#: exec_cmd.c:1363
 msgid "Save successfully imported:"
 msgstr ""
 
-#: exec_cmd.c:1348
+#: exec_cmd.c:1365
 msgid "Error! Couldn't import save:"
 msgstr ""
 
@@ -261,10 +277,6 @@ msgstr ""
 
 #: main.c:173 main.c:187
 msgid "Refresh"
-msgstr ""
-
-#: main.c:173 main.c:187 main.c:192 main.c:196
-msgid "Select"
 msgstr ""
 
 #: main.c:177
@@ -421,15 +433,15 @@ msgstr ""
 msgid "Error getting details"
 msgstr ""
 
-#: menu_main.c:157 saves.c:2235 saves.c:2249 saves.c:2265
+#: menu_main.c:157 saves.c:2238 saves.c:2252 saves.c:2268
 msgid "File"
 msgstr ""
 
-#: menu_main.c:157 saves.c:2263 saves.c:2279
+#: menu_main.c:157 saves.c:2266 saves.c:2282
 msgid "Game"
 msgstr ""
 
-#: menu_main.c:157 saves.c:2236 saves.c:2264 saves.c:2280 saves.c:2294
+#: menu_main.c:157 saves.c:2239 saves.c:2267 saves.c:2283 saves.c:2297
 msgid "Title ID"
 msgstr ""
 
@@ -574,11 +586,11 @@ msgstr ""
 msgid "Apply Changes"
 msgstr ""
 
-#: saves.c:878 saves.c:978 saves.c:1125 saves.c:1570
+#: saves.c:878 saves.c:978 saves.c:1125 saves.c:1573
 msgid "View Save Details"
 msgstr ""
 
-#: saves.c:881 saves.c:981 saves.c:1128 saves.c:1578
+#: saves.c:881 saves.c:981 saves.c:1128 saves.c:1581
 msgid "Delete Save Game"
 msgstr ""
 
@@ -614,7 +626,7 @@ msgstr ""
 msgid "Copy save game to Memory Card"
 msgstr ""
 
-#: saves.c:1207 saves.c:1573
+#: saves.c:1207 saves.c:1576
 msgid "Import to Memory Card"
 msgstr ""
 
@@ -626,164 +638,172 @@ msgstr ""
 msgid "Extract Archives (Zip)"
 msgstr ""
 
-#: saves.c:1263
-msgid "Local Web Server (full system access)"
+#: saves.c:1241
+msgid "Network Tools"
 msgstr ""
 
-#: saves.c:1298
+#: saves.c:1262
+msgid "URL link Downloader (http, https)"
+msgstr ""
+
+#: saves.c:1264
+msgid "Download to Storage"
+msgstr ""
+
+#: saves.c:1301
 msgid "Extract"
 msgstr ""
 
-#: saves.c:1575
+#: saves.c:1578
 msgid "Import to MemCard"
 msgstr ""
 
-#: saves.c:1796 saves.c:1843 saves.c:2136
+#: saves.c:1799 saves.c:1846 saves.c:2139
 msgid "Bulk Save Management"
 msgstr ""
 
-#: saves.c:1804 saves.c:2049 saves.c:2144
+#: saves.c:1807 saves.c:2052 saves.c:2147
 msgid "Copy selected Saves to Memory Card"
 msgstr ""
 
-#: saves.c:1806 saves.c:1811 saves.c:2051 saves.c:2055 saves.c:2146
-#: saves.c:2150
+#: saves.c:1809 saves.c:1814 saves.c:2054 saves.c:2058 saves.c:2149
+#: saves.c:2153
 msgid "Copy Saves to MemCard"
 msgstr ""
 
-#: saves.c:1809 saves.c:2053 saves.c:2148
+#: saves.c:1812 saves.c:2056 saves.c:2151
 msgid "Copy all Saves to Memory Card"
 msgstr ""
 
-#: saves.c:1851
+#: saves.c:1854
 msgid "Copy selected Saves to Backup Storage"
 msgstr ""
 
-#: saves.c:1853 saves.c:1858 saves.c:1866 saves.c:1874
+#: saves.c:1856 saves.c:1861 saves.c:1869 saves.c:1877
 msgid "Copy Saves to Backup Storage"
 msgstr ""
 
-#: saves.c:1856
+#: saves.c:1859
 msgid "Copy all Saves to Backup Storage"
 msgstr ""
 
-#: saves.c:1861
+#: saves.c:1864
 msgid ".PSU Export selected Saves to Backup Storage"
 msgstr ""
 
-#: saves.c:1869
+#: saves.c:1872
 msgid ".PSU Export All Saves to Backup Storage"
 msgstr ""
 
-#: saves.c:1880 saves.c:2162
+#: saves.c:1883 saves.c:2165
 msgid "Memory Card Image"
 msgstr ""
 
-#: saves.c:1885
+#: saves.c:1888
 msgid "Dump Memory Card to .MCR image"
 msgstr ""
 
-#: saves.c:1887
+#: saves.c:1890
 msgid "Save .MCR image to Storage"
 msgstr ""
 
-#: saves.c:1892
+#: saves.c:1895
 msgid "Dump Memory Card to .PS2 image (ECC)"
 msgstr ""
 
-#: saves.c:1894
+#: saves.c:1897
 msgid "Save .PS2 image to Storage"
 msgstr ""
 
-#: saves.c:1897
+#: saves.c:1900
 msgid "Dump Memory Card to .VMC image (raw)"
 msgstr ""
 
-#: saves.c:1899
+#: saves.c:1902
 msgid "Save .VMC image to Storage"
 msgstr ""
 
-#: saves.c:2040
+#: saves.c:2043
 msgid "Memory Card Management"
 msgstr ""
 
-#: saves.c:2058 saves.c:2153
+#: saves.c:2061 saves.c:2156
 msgid "Export selected Saves to Storage (.PSV)"
 msgstr ""
 
-#: saves.c:2060 saves.c:2064 saves.c:2155 saves.c:2159
+#: saves.c:2063 saves.c:2067 saves.c:2158 saves.c:2162
 msgid "Export Saves to Storage"
 msgstr ""
 
-#: saves.c:2062 saves.c:2157
+#: saves.c:2065 saves.c:2160
 msgid "Export all Saves to Storage (.PSV)"
 msgstr ""
 
-#: saves.c:2067 saves.c:2248
+#: saves.c:2070 saves.c:2251
 msgid "Virtual Memory Card"
 msgstr ""
 
-#: saves.c:2070
+#: saves.c:2073
 msgid "Export Memory Card to .VM1 format"
 msgstr ""
 
-#: saves.c:2073
+#: saves.c:2076
 msgid "Save .VM1 Memory Card to Storage"
 msgstr ""
 
-#: saves.c:2076
+#: saves.c:2079
 msgid "Export Memory Card to .VMP format"
 msgstr ""
 
-#: saves.c:2079
+#: saves.c:2082
 msgid "Save .VMP Memory Card to Storage"
 msgstr ""
 
-#: saves.c:2083 saves.c:2171
+#: saves.c:2086 saves.c:2174
 msgid "Import Saves to Virtual Card"
 msgstr ""
 
-#: saves.c:2165
+#: saves.c:2168
 msgid "Write image to Memory Card (overwrites the card)"
 msgstr ""
 
-#: saves.c:2167
+#: saves.c:2170
 msgid "Write image to MemCard"
 msgstr ""
 
-#: saves.c:2234
+#: saves.c:2237
 msgid "Packed PS1 Save"
 msgstr ""
 
-#: saves.c:2234
+#: saves.c:2237
 msgid "Packed PS2 Save"
 msgstr ""
 
-#: saves.c:2237 saves.c:2250 saves.c:2281
+#: saves.c:2240 saves.c:2253 saves.c:2284
 msgid "Folder"
 msgstr ""
 
-#: saves.c:2262
+#: saves.c:2265
 msgid "PS1 Save"
 msgstr ""
 
-#: saves.c:2278
+#: saves.c:2281
 msgid "PS2 Save"
 msgstr ""
 
-#: saves.c:2282
+#: saves.c:2285
 msgid "Icon"
 msgstr ""
 
-#: saves.c:2292
+#: saves.c:2295
 msgid "Save"
 msgstr ""
 
-#: saves.c:2293
+#: saves.c:2296
 msgid "Title"
 msgstr ""
 
-#: saves.c:2295
+#: saves.c:2298
 msgid "Dir Name"
 msgstr ""
 

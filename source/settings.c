@@ -21,7 +21,7 @@ static const char* ext_src[MAX_USB_DEVICES+1] = {USB_PATH, HOST_PATH, DISC_PATH,
 // Static text marked with _i18n(): translate_settings() translates it at start-up
 
 static const char* sort_opt[] = {_i18n("Disabled"), _i18n("by Name"), _i18n("by Title ID"), _i18n("by Type"), NULL};
-static const char* video_opt[] = {_i18n("Auto"), "NTSC", "PAL", NULL};
+static const char* const video_opt[] = {"Auto", "NTSC", "PAL", NULL};
 
 menu_option_t menu_options[] = {
 	{ .name = _i18n("Background Music"), 
@@ -91,10 +91,6 @@ void translate_settings(void)
 
 	for (int i = 0; sort_opt[i]; i++)
 		sort_opt[i] = _(sort_opt[i]);
-
-	for (int i = 0; video_opt[i]; i++)
-		video_opt[i] = _(video_opt[i]);
-
 }
 
 

@@ -823,10 +823,6 @@ msgstr ""
 msgid "by Type"
 msgstr ""
 
-#: settings.c:24
-msgid "Auto"
-msgstr ""
-
 #: settings.c:27
 msgid "Background Music"
 msgstr ""

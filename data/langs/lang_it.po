@@ -820,10 +820,6 @@ msgstr "per ID Titolo"
 msgid "by Type"
 msgstr "per Tipo"
 
-#: settings.c:24
-msgid "Auto"
-msgstr "Auto"
-
 #: settings.c:27
 msgid "Background Music"
 msgstr "Musica di Sottofondo"

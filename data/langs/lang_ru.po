@@ -820,10 +820,6 @@ msgstr "по Title ID"
 msgid "by Type"
 msgstr "по Типу"
 
-#: settings.c:24
-msgid "Auto"
-msgstr "Авто"
-
 #: settings.c:27
 msgid "Background Music"
 msgstr "Фоновая музыка"

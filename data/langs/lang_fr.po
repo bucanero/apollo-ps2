@@ -640,8 +640,8 @@ msgid "Network Tools"
 msgstr "Outils réseau"
 
 #: saves.c:1262
-msgid "URL link Downloader (http, https)"
-msgstr "Téléchargeur de liens URL (http, https)"
+msgid "URL link Downloader (http, https, ftp, ftps)"
+msgstr "Téléchargeur de liens URL (http, https, ftp, ftps)"
 
 #: saves.c:1264
 msgid "Download to Storage"

@@ -643,7 +643,7 @@ msgid "Network Tools"
 msgstr ""
 
 #: saves.c:1262
-msgid "URL link Downloader (http, https)"
+msgid "URL link Downloader (http, https, ftp, ftps)"
 msgstr ""
 
 #: saves.c:1264

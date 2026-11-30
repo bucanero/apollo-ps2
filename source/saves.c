@@ -1028,7 +1028,7 @@ static void add_vmc_import_saves(list_t* list, const char* path, const char* fol
 
 	while ((dir = readdir(d)) != NULL)
 	{
-		if (!S_ISREG(dir->d_stat.st_mode))
+		if (dir->d_type != DT_REG)
 			continue;
 
 		if (endsWith(dir->d_name, ".PSV"))
@@ -1518,9 +1518,10 @@ static void read_ps2_savegames(const char* userPath, list_t *list, int flags)
 			continue;
 		}
 		// Copy protected folders on a memory card come with no file type at
-		// all (the attribute is the IOP's old "link" bit): icon.sys decides
-		else if (!S_ISDIR(dir->d_stat.st_mode) &&
-			!((flags & SAVE_FLAG_MEMCARD) && !(dir->d_stat.st_mode & S_IFMT)))
+		// all (the attribute is the IOP's old "link" bit), so readdir() gives
+		// DT_UNKNOWN: icon.sys decides
+		else if (dir->d_type != DT_DIR &&
+			!((flags & SAVE_FLAG_MEMCARD) && dir->d_type == DT_UNKNOWN))
 			continue;
 
 		snprintf(sysPath, sizeof(sysPath), "%s%s/icon.sys", userPath, dir->d_name);
@@ -1601,7 +1602,7 @@ static void read_psx_savegames(const char* userPath, const char* folder, list_t 
 
 	while ((dir = readdir(d)) != NULL)
 	{
-		if (!S_ISREG(dir->d_stat.st_mode))
+		if (dir->d_type != DT_REG)
 			continue;
 
 		if (endsWith(dir->d_name, ".PSX"))
@@ -1704,14 +1705,14 @@ static void read_vmc_files(const char* userPath, const char* folder, list_t *lis
 
 	while ((dir = readdir(d)) != NULL)
 	{
-		if (S_ISDIR(dir->d_stat.st_mode))
+		if (dir->d_type == DT_DIR)
 		{
 			snprintf(psvPath, sizeof(psvPath), "%s%s/", folder, dir->d_name);
 			read_vmc_files(userPath, psvPath, list);
 			continue;
 		}
 
-		if (!S_ISREG(dir->d_stat.st_mode) || !(endsWith(dir->d_name, ".VMC") || endsWith(dir->d_name, ".VM2") ||
+		if (dir->d_type != DT_REG || !(endsWith(dir->d_name, ".VMC") || endsWith(dir->d_name, ".VM2") ||
 			endsWith(dir->d_name, ".BIN") || endsWith(dir->d_name, ".PS2") || endsWith(dir->d_name, ".CARD") ||
 			// PS1 VMCs
 			endsWith(dir->d_name, ".MCD") || endsWith(dir->d_name, ".MCR") || endsWith(dir->d_name, ".GME") ||

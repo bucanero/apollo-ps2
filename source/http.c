@@ -1,15 +1,16 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include <sys/time.h>
-#include <curl/curl.h>
 
-#include <kernel.h>
-#include <timer.h>
-#include <sifrpc.h>
-#include <loadfile.h>
-#include <netman.h>
+// ps2ip.h first: it turns on libcglue's socket aliases (ps2ip_getconfig, ...)
 #include <ps2ip.h>
+#include <arpa/inet.h>
+#include <netman.h>
+#include <timer.h>
+#include <ps2_network_driver.h>
+#include <curl/curl.h>
 
 #include "common.h"
 #include "saves.h"
@@ -17,14 +18,6 @@
 #define HTTP_SUCCESS 	1
 #define HTTP_FAILED	 	0
 #define HTTP_USER_AGENT "Mozilla/5.0 (PLAYSTATION 2; 1.00)"
-
-// Network IOP modules, embedded from the ps2sdk build (see CMakeLists.txt)
-extern const uint8_t _binary_ps2dev9_irx_start;
-extern const uint8_t _binary_ps2dev9_irx_size;
-extern const uint8_t _binary_netman_irx_start;
-extern const uint8_t _binary_netman_irx_size;
-extern const uint8_t _binary_smap_irx_start;
-extern const uint8_t _binary_smap_irx_size;
 
 #define NET_WAIT_SECONDS	10
 #define NET_RETRY_SECONDS	30	// after a failed connection, don't wait again before this
@@ -40,39 +33,15 @@ static int net_state = NET_STATE_DOWN;
 static int net_stack = 0;
 static time_t net_fail_time = 0;
 
-static int _load_irx(const char* name, const void* irx, int size)
-{
-	int ret, mod_res;
-
-	ret = SifExecModuleBuffer((void*) irx, size, 0, NULL, &mod_res);
-	if (ret < 0 || mod_res == 1)
-	{
-		// mod_res 1 = NO_RESIDENT_END: the module unloaded itself (no hardware)
-		LOG("Failed to load %s (%d, %d)", name, ret, mod_res);
-		return 0;
-	}
-
-	return 1;
-}
-
-static void _wait_alarm_cb(s32 alarm_id, u16 time, void *common)
-{
-	iWakeupThread(*(int*)common);
-}
-
 // Polls check() once per second, for up to NET_WAIT_SECONDS
 static int _wait_net_state(int (*check)(void))
 {
-	int thread_id = GetThreadId();
-
 	for (int i = 0; check() <= 0; i++)
 	{
 		if (i >= NET_WAIT_SECONDS)
 			return 0;
 
-		// ~1 s: the alarm counts HSYNC ticks
-		SetAlarm(1000 * 16, &_wait_alarm_cb, &thread_id);
-		SleepThread();
+		sleep(1);
 	}
 
 	return 1;
@@ -108,21 +77,22 @@ static int _enable_dhcp(void)
 	return (ps2ip_setconfig(&ip_info) >= 0);
 }
 
+/*
+ * Loads DEV9, NETMAN and SMAP (ps2_drivers) and starts the EE TCP/IP stack.
+ * Only once: a later attempt (cable plugged in, DHCP back) just waits for the
+ * link and the lease again. ps2_drivers' configure_eeip_network() isn't used
+ * because it starts the stack on every call.
+ */
 static int _start_network(void)
 {
 	struct ip4_addr ip, nm, gw;
-	t_ip_info ip_info;
 
-	if (!_load_irx("DEV9", &_binary_ps2dev9_irx_start, (int) &_binary_ps2dev9_irx_size) ||
-		!_load_irx("NETMAN", &_binary_netman_irx_start, (int) &_binary_netman_irx_size) ||
-		!_load_irx("SMAP", &_binary_smap_irx_start, (int) &_binary_smap_irx_size))
+	if (init_network_driver(true) != EEIP_INIT_STATUS_OK)
 	{
+		// no network adapter (DEV9/SMAP didn't load)
 		net_state = NET_STATE_NO_ADAPTER;
 		return 0;
 	}
-
-	NetManInit();
-	NetManSetLinkMode(NETMAN_NETIF_ETH_LINK_MODE_AUTO);
 
 	// TCP/IP runs on the EE (lwIP); the address comes from DHCP
 	ip4_addr_set_zero(&ip);
@@ -172,7 +142,7 @@ int network_up(void)
 	else
 	{
 		if (ps2ip_getconfig("sm0", &ip_info) >= 0)
-			LOG("Network up: IP %s", ip4addr_ntoa((const ip4_addr_t*) &ip_info.ipaddr));
+			LOG("Network up: IP %s", inet_ntoa(ip_info.ipaddr));
 
 		net_state = NET_STATE_UP;
 		ret = HTTP_SUCCESS;
@@ -197,7 +167,7 @@ int network_get_ip(char* ip, size_t len)
 	if (net_state != NET_STATE_UP || ps2ip_getconfig("sm0", &ip_info) < 0)
 		return 0;
 
-	snprintf(ip, len, "%s", ip4addr_ntoa((const ip4_addr_t*) &ip_info.ipaddr));
+	snprintf(ip, len, "%s", inet_ntoa(ip_info.ipaddr));
 	return 1;
 }
 
@@ -216,22 +186,6 @@ static int update_progress(void *p, curl_off_t dltotal, curl_off_t dlnow, curl_o
 	update_progress_bar(dlnow, dltotal, (const char*) p);
 
 	return 0;
-}
-
-/*
- * libcurl makes its sockets non-blocking with fcntl(), but here sockets are
- * lwIP's (curl calls lwip_socket/lwip_recv directly) and the SDK's fcntl
- * doesn't reach them. A blocking socket hangs curl when it closes a TLS
- * connection the server keeps open, so set it non-blocking the lwIP way.
- */
-static int sockopt_callback(void *clientp, curl_socket_t fd, curlsocktype purpose)
-{
-	unsigned long on = 1;
-
-	if (lwip_ioctl(fd, FIONBIO, &on) < 0)
-		LOG("lwip_ioctl(FIONBIO) failed on socket %d", fd);
-
-	return CURL_SOCKOPT_OK;
 }
 
 /*
@@ -379,8 +333,6 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
 	// request using SSL for the FTP transfer if available
 	curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_TRY);
-	// lwIP sockets need to be set non-blocking by hand
-	curl_easy_setopt(curl, CURLOPT_SOCKOPTFUNCTION, sockopt_callback);
 	// Give up on a stalled transfer (less than 1 byte/s for 30 seconds)
 	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
 	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);

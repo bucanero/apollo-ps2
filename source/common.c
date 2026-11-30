@@ -210,7 +210,7 @@ int copy_directory(const char* startdir, const char* inputdir, const char* outpu
 		if ((strcmp(dirp->d_name, ".")  != 0) && (strcmp(dirp->d_name, "..") != 0)) {
 			snprintf(fullname, sizeof(fullname), "%s%s", inputdir, dirp->d_name);
 
-			if (S_ISDIR(dirp->d_stat.st_mode)) {
+			if (dirp->d_type == DT_DIR) {
 				strcat(fullname, "/");
 				copy_directory(startdir, fullname, outputdir);
 			} else {

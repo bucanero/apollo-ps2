@@ -208,7 +208,8 @@ The Online Database project aims to [add more save-games](https://github.com/buc
 
 You need to have installed:
 
-- [PS2 SDK](https://github.com/ps2dev/ps2sdk)
+- [PS2 SDK](https://github.com/ps2dev/ps2sdk) v2.0.0 (the `ps2dev/ps2dev:v2.0.0` Docker image has it, with the cURL and libZip ports)
+- [SDL2](https://github.com/libsdl-org/SDL) 2.32.10, rebuilt with [a PS2 renderer patch](https://github.com/bucanero/apollo-ps2/blob/main/patches/sdl2-2.32.10-ps2.patch) (NTSC/PAL video mode, and the colours and vsync of SDL 2.24)
 - [Apollo](https://github.com/bucanero/apollo-lib) library
 - [cURL](https://github.com/ps2dev/ps2sdk-ports) library
 - [PolarSSL](https://github.com/bucanero/oosdk_libraries/tree/master/polarssl-1.3.9) library

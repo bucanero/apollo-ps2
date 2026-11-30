@@ -800,10 +800,6 @@ msgstr "タイトルID"
 msgid "by Type"
 msgstr "タイプ"
 
-#: settings.c:24
-msgid "Auto"
-msgstr "自動"
-
 #: settings.c:27
 msgid "Background Music"
 msgstr "BGM"

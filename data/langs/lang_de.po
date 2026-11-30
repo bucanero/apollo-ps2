@@ -800,10 +800,6 @@ msgstr "nach Titel-ID"
 msgid "by Type"
 msgstr "nach Typ"
 
-#: settings.c:24
-msgid "Auto"
-msgstr "Auto"
-
 #: settings.c:27
 msgid "Background Music"
 msgstr "Hintergrundmusik"

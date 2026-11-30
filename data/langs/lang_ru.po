@@ -11,11 +11,11 @@ msgstr ""
 "X-Poedit-KeywordsList: _;_i18n\n"
 "X-Poedit-SearchPath-0: .\n"
 
-#: dialog.c:60
+#: dialog.c:60 dialog.c:300
 msgid "Cancel"
 msgstr "Отмена"
 
-#: dialog.c:60 dialog.c:72
+#: dialog.c:60 dialog.c:72 dialog.c:198 dialog.c:300
 msgid "OK"
 msgstr "OK"
 
@@ -26,6 +26,18 @@ msgstr "Нет"
 #: dialog.c:73
 msgid "Yes"
 msgstr "Да"
+
+#: dialog.c:194 dialog.c:300
+msgid "Space"
+msgstr "Пробел"
+
+#: dialog.c:196 dialog.c:300
+msgid "Delete"
+msgstr "Удалить"
+
+#: dialog.c:300 main.c:173 main.c:187 main.c:192 main.c:196
+msgid "Select"
+msgstr "Выбрать"
 
 #: exec_cmd.c:67
 msgid "Error downloading save game from:"
@@ -228,23 +240,27 @@ msgstr "Ошибка! Файл %s не удалось импортировать
 msgid "File successfully imported to:"
 msgstr "Файл успешно импортирован в:"
 
-#: exec_cmd.c:1278
+#: exec_cmd.c:1281
 msgid "Download URL"
 msgstr "URL для загрузки"
 
-#: exec_cmd.c:1284
+#: exec_cmd.c:1293
+msgid "Error! The URL has no file name:"
+msgstr "Ошибка! В URL нет имени файла:"
+
+#: exec_cmd.c:1301
 msgid "File successfully downloaded to:"
 msgstr "Файл успешно загружен в:"
 
-#: exec_cmd.c:1286
+#: exec_cmd.c:1303
 msgid "Error! File couldn't be downloaded"
 msgstr "Ошибка! Не удалось загрузить файл"
 
-#: exec_cmd.c:1346
+#: exec_cmd.c:1363
 msgid "Save successfully imported:"
 msgstr "Сохранение успешно импортировано:"
 
-#: exec_cmd.c:1348
+#: exec_cmd.c:1365
 msgid "Error! Couldn't import save:"
 msgstr "Ошибка! Не удалось импортировать сохранение:"
 
@@ -259,10 +275,6 @@ msgstr "Подробности"
 #: main.c:173 main.c:187
 msgid "Refresh"
 msgstr "Обновить"
-
-#: main.c:173 main.c:187 main.c:192 main.c:196
-msgid "Select"
-msgstr "Выбрать"
 
 #: main.c:177
 msgid "Exit"
@@ -418,15 +430,15 @@ msgstr "Сохранения не найдены"
 msgid "Error getting details"
 msgstr "Ошибка получения сведений"
 
-#: menu_main.c:157 saves.c:2235 saves.c:2249 saves.c:2265
+#: menu_main.c:157 saves.c:2238 saves.c:2252 saves.c:2268
 msgid "File"
 msgstr "Файл"
 
-#: menu_main.c:157 saves.c:2263 saves.c:2279
+#: menu_main.c:157 saves.c:2266 saves.c:2282
 msgid "Game"
 msgstr "Игра"
 
-#: menu_main.c:157 saves.c:2236 saves.c:2264 saves.c:2280 saves.c:2294
+#: menu_main.c:157 saves.c:2239 saves.c:2267 saves.c:2283 saves.c:2297
 msgid "Title ID"
 msgstr "Title ID"
 
@@ -571,11 +583,11 @@ msgstr "Сохранение привязано к ID карты"
 msgid "Apply Changes"
 msgstr "Применить изменения"
 
-#: saves.c:878 saves.c:978 saves.c:1125 saves.c:1570
+#: saves.c:878 saves.c:978 saves.c:1125 saves.c:1573
 msgid "View Save Details"
 msgstr "Просмотр сведений о сохранении"
 
-#: saves.c:881 saves.c:981 saves.c:1128 saves.c:1578
+#: saves.c:881 saves.c:981 saves.c:1128 saves.c:1581
 msgid "Delete Save Game"
 msgstr "Удалить сохранение"
 
@@ -611,7 +623,7 @@ msgstr "Перенос сохранения"
 msgid "Copy save game to Memory Card"
 msgstr "Копировать сохранение на карту памяти"
 
-#: saves.c:1207 saves.c:1573
+#: saves.c:1207 saves.c:1576
 msgid "Import to Memory Card"
 msgstr "Импорт на карту памяти"
 
@@ -623,164 +635,172 @@ msgstr "Копировать на накопитель"
 msgid "Extract Archives (Zip)"
 msgstr "Распаковать архивы (Zip)"
 
-#: saves.c:1263
-msgid "Local Web Server (full system access)"
-msgstr "Локальный веб-сервер (полный доступ к системе)"
+#: saves.c:1241
+msgid "Network Tools"
+msgstr "Сетевые инструменты"
 
-#: saves.c:1298
+#: saves.c:1262
+msgid "URL link Downloader (http, https, ftp, ftps)"
+msgstr "Загрузчик URL-ссылок (http, https, ftp, ftps)"
+
+#: saves.c:1264
+msgid "Download to Storage"
+msgstr "Загрузить на накопитель"
+
+#: saves.c:1301
 msgid "Extract"
 msgstr "Извлечь"
 
-#: saves.c:1575
+#: saves.c:1578
 msgid "Import to MemCard"
 msgstr "Импорт на карту"
 
-#: saves.c:1796 saves.c:1843 saves.c:2136
+#: saves.c:1799 saves.c:1846 saves.c:2139
 msgid "Bulk Save Management"
 msgstr "Массовое управление сохранениями"
 
-#: saves.c:1804 saves.c:2049 saves.c:2144
+#: saves.c:1807 saves.c:2052 saves.c:2147
 msgid "Copy selected Saves to Memory Card"
 msgstr "Копировать выбранные на карту памяти"
 
-#: saves.c:1806 saves.c:1811 saves.c:2051 saves.c:2055 saves.c:2146
-#: saves.c:2150
+#: saves.c:1809 saves.c:1814 saves.c:2054 saves.c:2058 saves.c:2149
+#: saves.c:2153
 msgid "Copy Saves to MemCard"
 msgstr "Копировать на карту"
 
-#: saves.c:1809 saves.c:2053 saves.c:2148
+#: saves.c:1812 saves.c:2056 saves.c:2151
 msgid "Copy all Saves to Memory Card"
 msgstr "Копировать все на карту памяти"
 
-#: saves.c:1851
+#: saves.c:1854
 msgid "Copy selected Saves to Backup Storage"
 msgstr "Скопировать выбранные сохранения в резервное хранилище"
 
-#: saves.c:1853 saves.c:1858 saves.c:1866 saves.c:1874
+#: saves.c:1856 saves.c:1861 saves.c:1869 saves.c:1877
 msgid "Copy Saves to Backup Storage"
 msgstr "Копировать сохранения в резервное хранилище"
 
-#: saves.c:1856
+#: saves.c:1859
 msgid "Copy all Saves to Backup Storage"
 msgstr "Скопировать все сохранения в резервное хранилище"
 
-#: saves.c:1861
+#: saves.c:1864
 msgid ".PSU Export selected Saves to Backup Storage"
 msgstr ".PSU: экспорт выбранных в резервное хранилище"
 
-#: saves.c:1869
+#: saves.c:1872
 msgid ".PSU Export All Saves to Backup Storage"
 msgstr ".PSU: экспорт всех в резервное хранилище"
 
-#: saves.c:1880 saves.c:2162
+#: saves.c:1883 saves.c:2165
 msgid "Memory Card Image"
 msgstr "Образ карты памяти"
 
-#: saves.c:1885
+#: saves.c:1888
 msgid "Dump Memory Card to .MCR image"
 msgstr "Дамп карты памяти в образ .MCR"
 
-#: saves.c:1887
+#: saves.c:1890
 msgid "Save .MCR image to Storage"
 msgstr "Сохранить образ .MCR на накопитель"
 
-#: saves.c:1892
+#: saves.c:1895
 msgid "Dump Memory Card to .PS2 image (ECC)"
 msgstr "Дамп карты памяти в образ .PS2 (ECC)"
 
-#: saves.c:1894
+#: saves.c:1897
 msgid "Save .PS2 image to Storage"
 msgstr "Сохранить образ .PS2 на накопитель"
 
-#: saves.c:1897
+#: saves.c:1900
 msgid "Dump Memory Card to .VMC image (raw)"
 msgstr "Дамп карты памяти в образ .VMC (raw)"
 
-#: saves.c:1899
+#: saves.c:1902
 msgid "Save .VMC image to Storage"
 msgstr "Сохранить образ .VMC на накопитель"
 
-#: saves.c:2040
+#: saves.c:2043
 msgid "Memory Card Management"
 msgstr "Управление картой памяти"
 
-#: saves.c:2058 saves.c:2153
+#: saves.c:2061 saves.c:2156
 msgid "Export selected Saves to Storage (.PSV)"
 msgstr "Экспорт выбранных на накопитель (.PSV)"
 
-#: saves.c:2060 saves.c:2064 saves.c:2155 saves.c:2159
+#: saves.c:2063 saves.c:2067 saves.c:2158 saves.c:2162
 msgid "Export Saves to Storage"
 msgstr "Экспорт на накопитель"
 
-#: saves.c:2062 saves.c:2157
+#: saves.c:2065 saves.c:2160
 msgid "Export all Saves to Storage (.PSV)"
 msgstr "Экспорт всех на накопитель (.PSV)"
 
-#: saves.c:2067 saves.c:2248
+#: saves.c:2070 saves.c:2251
 msgid "Virtual Memory Card"
 msgstr "Виртуальная карта памяти"
 
-#: saves.c:2070
+#: saves.c:2073
 msgid "Export Memory Card to .VM1 format"
 msgstr "Экспорт карты памяти в формат .VM1"
 
-#: saves.c:2073
+#: saves.c:2076
 msgid "Save .VM1 Memory Card to Storage"
 msgstr "Сохранить .VM1 на накопитель"
 
-#: saves.c:2076
+#: saves.c:2079
 msgid "Export Memory Card to .VMP format"
 msgstr "Экспорт карты памяти в формат .VMP"
 
-#: saves.c:2079
+#: saves.c:2082
 msgid "Save .VMP Memory Card to Storage"
 msgstr "Сохранить .VMP на накопитель"
 
-#: saves.c:2083 saves.c:2171
+#: saves.c:2086 saves.c:2174
 msgid "Import Saves to Virtual Card"
 msgstr "Импортировать сохранения в виртуальную карту"
 
-#: saves.c:2165
+#: saves.c:2168
 msgid "Write image to Memory Card (overwrites the card)"
 msgstr "Записать образ на карту памяти (перезапись)"
 
-#: saves.c:2167
+#: saves.c:2170
 msgid "Write image to MemCard"
 msgstr "Записать образ на карту"
 
-#: saves.c:2234
+#: saves.c:2237
 msgid "Packed PS1 Save"
 msgstr "Упакованное сохранение PS1"
 
-#: saves.c:2234
+#: saves.c:2237
 msgid "Packed PS2 Save"
 msgstr "Упакованное сохранение PS2"
 
-#: saves.c:2237 saves.c:2250 saves.c:2281
+#: saves.c:2240 saves.c:2253 saves.c:2284
 msgid "Folder"
 msgstr "Папка"
 
-#: saves.c:2262
+#: saves.c:2265
 msgid "PS1 Save"
 msgstr "Сохранение PS1"
 
-#: saves.c:2278
+#: saves.c:2281
 msgid "PS2 Save"
 msgstr "Сохранение PS2"
 
-#: saves.c:2282
+#: saves.c:2285
 msgid "Icon"
 msgstr "Иконка"
 
-#: saves.c:2292
+#: saves.c:2295
 msgid "Save"
 msgstr "Сохранение"
 
-#: saves.c:2293
+#: saves.c:2296
 msgid "Title"
 msgstr "Название"
 
-#: saves.c:2295
+#: saves.c:2298
 msgid "Dir Name"
 msgstr "Папка"
 

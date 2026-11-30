@@ -1259,7 +1259,7 @@ int ReadBackupCodes(save_entry_t * bup)
 	case FILE_TYPE_NET:
 		bup->codes = list_alloc();
 		// asks for the URL with the on-screen keyboard, and saves the file to the root of the storage picked
-		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("URL link Downloader (http, https)"), CMD_CODE_NULL);
+		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("URL link Downloader (http, https, ftp, ftps)"), CMD_CODE_NULL);
 		cmd->options_count = 1;
 		cmd->options = _createExtOptions(1, _("Download to Storage"), CMD_URL_DOWNLOAD);
 		list_append(bup->codes, cmd);

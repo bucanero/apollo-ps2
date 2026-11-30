@@ -56,5 +56,6 @@ void ani_callback(int sel);
 void update_callback(int sel);
 void video_callback(int sel);
 void log_startup(void);
+void translate_settings(void);
 void clearcache_callback(int sel);
 void upd_appdata_callback(int sel);

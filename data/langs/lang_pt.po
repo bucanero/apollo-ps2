@@ -1,0 +1,916 @@
+# Apollo Save Tool (PS2) - Portuguese translation
+msgid ""
+msgstr ""
+"Project-Id-Version: Apollo Save Tool\n"
+"Language-Team: github.com/bucanero\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Poedit-Basepath: ../source\n"
+"X-Poedit-KeywordsList: _;_i18n\n"
+"X-Poedit-SearchPath-0: .\n"
+
+#: dialog.c:60
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: dialog.c:60 dialog.c:72
+msgid "OK"
+msgstr "OK"
+
+#: dialog.c:73
+msgid "No"
+msgstr "Não"
+
+#: dialog.c:73
+msgid "Yes"
+msgstr "Sim"
+
+#: exec_cmd.c:67
+msgid "Error downloading save game from:"
+msgstr "Erro ao baixar jogo salvo de:"
+
+#: exec_cmd.c:80
+msgid "Save game successfully copied to:"
+msgstr "Jogo salvo copiado com sucesso para:"
+
+#: exec_cmd.c:82
+msgid "Error extracting save game!"
+msgstr "Erro ao extrair jogo salvo!"
+
+#: exec_cmd.c:96
+msgid "Error extracting PSV data from:"
+msgstr "Erro ao extrair dados PSV de:"
+
+#: exec_cmd.c:108
+msgid "Save game successfully imported to:"
+msgstr "Jogo salvo importado com sucesso para:"
+
+#: exec_cmd.c:110 exec_cmd.c:138 exec_cmd.c:182 exec_cmd.c:1102 exec_cmd.c:1125
+msgid "Error! Export folder is not available:"
+msgstr "Erro! Pasta de exportação indisponível:"
+
+#: exec_cmd.c:165
+msgid "Zip file successfully saved to:"
+msgstr "Arquivo Zip salvo com sucesso em:"
+
+#: exec_cmd.c:176 exec_cmd.c:215
+msgid "Copy operation cancelled!"
+msgstr "Operação de cópia cancelada!"
+
+#: exec_cmd.c:176 exec_cmd.c:215
+msgid "Same source and destination."
+msgstr "Mesma origem e destino."
+
+#: exec_cmd.c:196 exec_cmd.c:224 exec_cmd.c:1212
+msgid "Files successfully copied to:"
+msgstr "Arquivos copiados com sucesso para:"
+
+#: exec_cmd.c:226 exec_cmd.c:1214
+msgid "Error! Can't copy Save-game folder:"
+msgstr "Erro! Não é possível copiar a pasta do jogo salvo:"
+
+#: exec_cmd.c:280 exec_cmd.c:307
+#, c-format
+msgid "%d/%d Saves copied to Memory Card %d"
+msgstr "%d/%d dados salvos copiados para o Memory Card %d"
+
+#: exec_cmd.c:335 exec_cmd.c:987
+msgid "Saves exported to:"
+msgstr "Dados salvos exportados para:"
+
+#: exec_cmd.c:371
+msgid "All files extracted to:"
+msgstr "Todos os arquivos extraídos para:"
+
+#: exec_cmd.c:373
+#, c-format
+msgid "Error: %s couldn't be extracted"
+msgstr "Erro: %s não pôde ser extraído"
+
+#: exec_cmd.c:590
+#, c-format
+msgid "Save successfully imported to %s"
+msgstr "Jogo salvo importado com sucesso para %s"
+
+#: exec_cmd.c:592
+msgid "Error: save couldn't be imported"
+msgstr "Erro: o jogo salvo não pôde ser importado"
+
+#: exec_cmd.c:608
+msgid "Error! Folder is not available:"
+msgstr "Erro! Pasta não está disponível:"
+
+#: exec_cmd.c:641
+msgid "Saves copied to:"
+msgstr "Dados salvos copiados para:"
+
+#: exec_cmd.c:879 saves.c:293
+msgid "Add copy protection (lock save)"
+msgstr "Adicionar proteção contra cópia (bloquear)"
+
+#: exec_cmd.c:879 saves.c:291
+msgid "Remove copy protection (unlock save)"
+msgstr "Remover proteção contra cópia (desbloquear)"
+
+#: exec_cmd.c:889
+#, c-format
+msgid "Error! Copy protection of %s couldn't be changed"
+msgstr "Erro! A proteção contra cópia de %s não pôde ser alterada"
+
+#: exec_cmd.c:895
+msgid "Error! Cheat codes couldn't be applied"
+msgstr "Erro! Os códigos de trapaça não puderam ser aplicados"
+
+#: exec_cmd.c:897
+#, c-format
+msgid "Save %s successfully modified!"
+msgstr "Jogo salvo %s modificado com sucesso!"
+
+#: exec_cmd.c:909
+#, c-format
+msgid "Do you want to delete %s?"
+msgstr "Você deseja excluir %s?"
+
+#: exec_cmd.c:938
+msgid "Save successfully deleted:"
+msgstr "Dado salvo excluído com sucesso:"
+
+#: exec_cmd.c:940
+msgid "Error! Couldn't delete save:"
+msgstr "Erro! Não foi possível excluir o dado salvo:"
+
+#: exec_cmd.c:1029 exec_cmd.c:1067 exec_cmd.c:1089
+msgid "Save successfully exported to:"
+msgstr "Jogo salvo exportado com sucesso para:"
+
+#: exec_cmd.c:1031 exec_cmd.c:1069 exec_cmd.c:1091
+msgid "Error exporting save:"
+msgstr "Erro ao exportar dado salvo:"
+
+#: exec_cmd.c:1109
+msgid "Memory card successfully exported to:"
+msgstr "Memory card exportado com sucesso para:"
+
+#: exec_cmd.c:1111
+msgid "Error! Failed to export PS1 memory card"
+msgstr "Erro! Falha ao exportar o memory card de PS1"
+
+#: exec_cmd.c:1139
+msgid "Memory Card dumped to:"
+msgstr "Imagem do Memory Card salva em:"
+
+#: exec_cmd.c:1139
+msgid "Warning! Pages with ECC errors (saved as read):"
+msgstr "Aviso! Páginas com erros ECC (salvas como lidas):"
+
+#: exec_cmd.c:1141
+msgid "Memory Card successfully dumped to:"
+msgstr "Imagem do Memory Card salva com sucesso em:"
+
+#: exec_cmd.c:1143
+msgid "Error! Failed to dump"
+msgstr "Erro! Falha ao criar a imagem de"
+
+#: exec_cmd.c:1153
+msgid "Error! Can't write image to"
+msgstr "Erro! Não é possível gravar a imagem em"
+
+#: exec_cmd.c:1157
+msgid "ALL data will be replaced by:"
+msgstr "TODOS os dados serão substituídos por:"
+
+#: exec_cmd.c:1157
+msgid "This cannot be undone. Continue?"
+msgstr "Isso não pode ser desfeito. Continuar?"
+
+#: exec_cmd.c:1162
+#, c-format
+msgid "Memory Card image successfully written to mc%d:"
+msgstr "Imagem do Memory Card gravada com sucesso em mc%d:"
+
+#: exec_cmd.c:1164
+msgid "Error writing image to"
+msgstr "Erro ao gravar a imagem em"
+
+#: exec_cmd.c:1164
+msgid "The Memory Card contents are now incomplete!"
+msgstr "O conteúdo do Memory Card agora está incompleto!"
+
+#: exec_cmd.c:1200
+msgid "Successfully imported to VMC:"
+msgstr "Importado com sucesso para o VMC:"
+
+#: exec_cmd.c:1202
+msgid "Error importing save:"
+msgstr "Erro ao importar jogo salvo:"
+
+#: exec_cmd.c:1240 exec_cmd.c:1245
+#, c-format
+msgid "Error! File %s couldn't be exported"
+msgstr "Erro! Não foi possível exportar o arquivo %s"
+
+#: exec_cmd.c:1242
+msgid "File successfully exported to:"
+msgstr "Arquivo exportado com sucesso para:"
+
+#: exec_cmd.c:1255
+msgid "Error! Can't find save-game file:"
+msgstr "Erro! Arquivo do jogo salvo não encontrado:"
+
+#: exec_cmd.c:1265 exec_cmd.c:1270
+#, c-format
+msgid "Error! File %s couldn't be imported"
+msgstr "Erro! Não foi possível importar o arquivo %s"
+
+#: exec_cmd.c:1267
+msgid "File successfully imported to:"
+msgstr "Arquivo importado com sucesso para:"
+
+#: exec_cmd.c:1278
+msgid "Download URL"
+msgstr "URL de download"
+
+#: exec_cmd.c:1284
+msgid "File successfully downloaded to:"
+msgstr "Arquivo baixado com sucesso para:"
+
+#: exec_cmd.c:1286
+msgid "Error! File couldn't be downloaded"
+msgstr "Erro! O arquivo não pôde ser baixado"
+
+#: exec_cmd.c:1346
+msgid "Save successfully imported:"
+msgstr "Dado salvo importado com sucesso:"
+
+#: exec_cmd.c:1348
+msgid "Error! Couldn't import save:"
+msgstr "Erro! Não foi possível importar dado salvo:"
+
+#: main.c:173 main.c:183 main.c:187 main.c:192 main.c:196
+msgid "Back"
+msgstr "Voltar"
+
+#: main.c:173 menu_cheats.c:256 menu_main.c:158
+msgid "Details"
+msgstr "Detalhes"
+
+#: main.c:173 main.c:187
+msgid "Refresh"
+msgstr "Atualizar"
+
+#: main.c:173 main.c:187 main.c:192 main.c:196
+msgid "Select"
+msgstr "Selecionar"
+
+#: main.c:177
+msgid "Exit"
+msgstr "Sair"
+
+#: main.c:177
+msgid "Value Down"
+msgstr "Diminuir valor"
+
+#: main.c:177
+msgid "Value Up"
+msgstr "Aumentar valor"
+
+#: main.c:196
+msgid "View Code"
+msgstr "Ver código"
+
+#: main.c:413
+msgid "Memory Card 1"
+msgstr "Memory Card 1"
+
+#: main.c:413
+msgid "Memory Card 2"
+msgstr "Memory Card 2"
+
+#: main.c:418
+msgid "Select Memory Card"
+msgstr "Selecionar Memory Card"
+
+#: main.c:463
+msgid "Apollo Disc (cdfs:/)"
+msgstr "Disco Apollo (cdfs:/)"
+
+#: main.c:464
+msgid "USB Storage (mass:/)"
+msgstr "Armazenamento USB (mass:/)"
+
+#: main.c:465
+msgid "Host (host:/)"
+msgstr "Host (host:/)"
+
+#: main.c:480
+msgid "Online Database"
+msgstr "Banco de dados online"
+
+#: main.c:485
+msgid "Select Save Database"
+msgstr "Selecionar banco de dados salvos"
+
+#: main.c:530
+msgid "MemCard Saves"
+msgstr "Dados salvos do MemCard"
+
+#: main.c:531
+msgid "External Saves"
+msgstr "Dados salvos externos"
+
+#: main.c:532 main.c:533
+msgid "Virtual MemCard"
+msgstr "MemCard virtual"
+
+#: main.c:534
+msgid "Saves Database"
+msgstr "Banco de dados salvos"
+
+#: main.c:535
+msgid "User Tools"
+msgstr "Ferramentas do usuário"
+
+#: main.c:702
+msgid "Successfully installed local application data"
+msgstr "Dados de aplicativo local instalados com sucesso"
+
+#: mc_image.c:457
+msgid "No Memory Card of the right type in the slot"
+msgstr "Nenhum Memory Card do tipo certo no slot"
+
+#: mc_image.c:458
+msgid "Memory Card is not formatted (or unreadable)"
+msgstr "Memory Card não formatado (ou ilegível)"
+
+#: mc_image.c:459
+msgid "Unsupported Memory Card geometry"
+msgstr "Geometria de Memory Card não suportada"
+
+#: mc_image.c:460
+msgid "Cannot read or write the image file"
+msgstr "Não é possível ler ou gravar o arquivo de imagem"
+
+#: mc_image.c:461
+msgid "File is not a formatted PS2 Memory Card image"
+msgstr "O arquivo não é uma imagem formatada de Memory Card de PS2"
+
+#: mc_image.c:462
+msgid "Image size does not match the Memory Card"
+msgstr "O tamanho da imagem não corresponde ao Memory Card"
+
+#: mc_image.c:463
+msgid "Memory Card read error"
+msgstr "Erro de leitura do Memory Card"
+
+#: mc_image.c:464
+msgid "Memory Card erase error"
+msgstr "Erro ao apagar o Memory Card"
+
+#: mc_image.c:465
+msgid "Memory Card write error"
+msgstr "Erro de gravação do Memory Card"
+
+#: mc_image.c:466
+msgid "Verification failed (bad block?)"
+msgstr "Falha na verificação (bloco defeituoso?)"
+
+#: mc_image.c:467
+msgid "Unknown error"
+msgstr "Erro desconhecido"
+
+#: menu_about.c:98 menu_about.c:130
+msgid "About"
+msgstr "Sobre"
+
+#: menu_cheats.c:112 menu_cheats.c:145 menu_cheats.c:165
+msgid "Options"
+msgstr "Opções"
+
+#: menu_cheats.c:210
+msgid "Target File"
+msgstr "Arquivo alvo"
+
+#: menu_cheats.c:519
+#, c-format
+msgid "%ld Saves"
+msgstr "%ld dados salvos"
+
+#: menu_cheats.c:524
+#, c-format
+msgid "%ld Games"
+msgstr "%ld jogos"
+
+#: menu_cheats.c:528
+msgid "Tools"
+msgstr "Ferramentas"
+
+#: menu_hex.c:51 menu_hex.c:71
+msgid "Hex Editor"
+msgstr "Editor hexadecimal"
+
+#: menu_main.c:93
+msgid "No save-games found"
+msgstr "Nenhum jogo salvo encontrado"
+
+#: menu_main.c:141
+msgid "Error getting details"
+msgstr "Erro ao obter detalhes"
+
+#: menu_main.c:157 saves.c:2235 saves.c:2249 saves.c:2265
+msgid "File"
+msgstr "Arquivo"
+
+#: menu_main.c:157 saves.c:2263 saves.c:2279
+msgid "Game"
+msgstr "Jogo"
+
+#: menu_main.c:157 saves.c:2236 saves.c:2264 saves.c:2280 saves.c:2294
+msgid "Title ID"
+msgstr "ID do título"
+
+#: menu_main.c:390 menu_main.c:801
+msgid "Patch view"
+msgstr "Visualização de patch"
+
+#: menu_main.c:530
+msgid "No data found in folder:"
+msgstr "Nenhum dado encontrado na pasta:"
+
+#: menu_main.c:586
+msgid "Exit the app?"
+msgstr "Sair do aplicativo?"
+
+#: menu_main.c:734 menu_main.c:742
+#, c-format
+msgid "Save changes to %s?"
+msgstr "Salvar alterações em %s?"
+
+#: menu_main.c:739
+msgid "Error! Couldn't save changes to:"
+msgstr "Erro! Não foi possível salvar as alterações em:"
+
+#: menu_main.c:839 menu_main.c:857
+msgid "Unable to load"
+msgstr "Não foi possível carregar"
+
+#: menu_options.c:66 menu_options.c:86
+msgid "Settings"
+msgstr "Configurações"
+
+#: mx4sio.c:191
+msgid "MX4SIO not available:"
+msgstr "MX4SIO indisponível:"
+
+#: mx4sio.c:191
+msgid "there's a Memory Card in slot 2"
+msgstr "há um Memory Card no slot 2"
+
+#: mx4sio.c:198
+msgid "No MX4SIO SD card found in slot 2"
+msgstr "Nenhum cartão SD do MX4SIO encontrado no slot 2"
+
+#: saves.c:287
+msgid "Copy Protection"
+msgstr "Proteção contra cópia"
+
+#: saves.c:303
+msgid "File Backup"
+msgstr "Backup de arquivos"
+
+#: saves.c:308
+msgid "Copy save files"
+msgstr "Copiar arquivos do jogo salvo"
+
+#: saves.c:311
+msgid "Copy Save to Mass Storage"
+msgstr "Copiar dado salvo para armazenamento em massa"
+
+#: saves.c:312 saves.c:1136
+msgid "Copy Save to Memory Card"
+msgstr "Copiar dado salvo para o Memory Card"
+
+#: saves.c:315
+msgid "Export save files to Zip"
+msgstr "Exportar arquivos do jogo salvo para Zip"
+
+#: saves.c:317
+msgid "Export Zip to Mass Storage"
+msgstr "Exportar Zip para armazenamento em massa"
+
+#: saves.c:321
+msgid "Export single save files"
+msgstr "Exportar arquivos individuais do jogo salvo"
+
+#: saves.c:326
+msgid "Import single save files"
+msgstr "Importar arquivos individuais do jogo salvo"
+
+#: saves.c:331 saves.c:780
+msgid "Hex Edit save game files"
+msgstr "Editar arquivos de jogos salvos em hexadecimal"
+
+#: saves.c:374 saves.c:402 saves.c:984
+msgid "Save Game Backup"
+msgstr "Backup do jogo salvo"
+
+#: saves.c:377
+msgid "Export save to .MCS format"
+msgstr "Exportar jogo salvo para o formato .MCS"
+
+#: saves.c:379
+msgid "Export .MCS to Storage"
+msgstr "Exportar .MCS para o armazenamento"
+
+#: saves.c:383
+msgid "Export save to .PSX format"
+msgstr "Exportar jogo salvo para o formato .PSX"
+
+#: saves.c:385
+msgid "Export .PSX to Storage"
+msgstr "Exportar .PSX para o armazenamento"
+
+#: saves.c:389 saves.c:411
+msgid "Export save to .PSV format"
+msgstr "Exportar jogo salvo para o formato .PSV"
+
+#: saves.c:391 saves.c:413
+msgid "Export .PSV to Storage"
+msgstr "Exportar .PSV para o armazenamento"
+
+#: saves.c:405
+msgid "Export save to .PSU format"
+msgstr "Exportar jogo salvo para o formato .PSU"
+
+#: saves.c:407
+msgid "Export .PSU to Storage"
+msgstr "Exportar .PSU para o armazenamento"
+
+#: saves.c:420
+msgid "Export save to .CBS format"
+msgstr "Exportar jogo salvo para o formato .CBS"
+
+#: saves.c:422
+msgid "Export .CBS to Storage"
+msgstr "Exportar .CBS para o armazenamento"
+
+#: saves.c:824 saves.c:897
+msgid "Cheats"
+msgstr "Trapaças"
+
+#: saves.c:827 saves.c:900
+msgid "View Raw Patch File"
+msgstr "Visualizar arquivo de patch bruto"
+
+#: saves.c:870
+msgid "Save linked to MemCard ID"
+msgstr "Jogo salvo vinculado ao ID do MemCard"
+
+#: saves.c:875 saves.c:975 saves.c:1122
+msgid "Apply Changes"
+msgstr "Aplicar alterações"
+
+#: saves.c:878 saves.c:978 saves.c:1125 saves.c:1570
+msgid "View Save Details"
+msgstr "Visualizar detalhes do jogo salvo"
+
+#: saves.c:881 saves.c:981 saves.c:1128 saves.c:1578
+msgid "Delete Save Game"
+msgstr "Excluir jogo salvo"
+
+#: saves.c:987
+msgid "Export save game to .MCS format"
+msgstr "Exportar jogo salvo para o formato .MCS"
+
+#: saves.c:989
+msgid "Copy .MCS Save to Storage"
+msgstr "Copiar dado salvo .MCS para o armazenamento"
+
+#: saves.c:993
+msgid "Export save game to .PSV format"
+msgstr "Exportar jogo salvo para o formato .PSV"
+
+#: saves.c:995
+msgid "Copy .PSV Save to Storage"
+msgstr "Copiar dado salvo .PSV para o armazenamento"
+
+#: saves.c:999
+msgid "Export save game to .PSX format"
+msgstr "Exportar jogo salvo para o formato .PSX"
+
+#: saves.c:1001
+msgid "Copy .PSX Save to Storage"
+msgstr "Copiar dado salvo .PSX para o armazenamento"
+
+#: saves.c:1131
+msgid "Save Transfer"
+msgstr "Transferência de jogo salvo"
+
+#: saves.c:1134
+msgid "Copy save game to Memory Card"
+msgstr "Copiar jogo salvo para o Memory Card"
+
+#: saves.c:1207 saves.c:1573
+msgid "Import to Memory Card"
+msgstr "Importar para o Memory Card"
+
+#: saves.c:1210 saves.c:1215 saves.c:1218
+msgid "Copy to Storage"
+msgstr "Copiar para o armazenamento"
+
+#: saves.c:1236
+msgid "Extract Archives (Zip)"
+msgstr "Extrair arquivos compactados (Zip)"
+
+#: saves.c:1263
+msgid "Local Web Server (full system access)"
+msgstr "Servidor web local (acesso total ao sistema)"
+
+#: saves.c:1298
+msgid "Extract"
+msgstr "Extrair"
+
+#: saves.c:1575
+msgid "Import to MemCard"
+msgstr "Importar para o MemCard"
+
+#: saves.c:1796 saves.c:1843 saves.c:2136
+msgid "Bulk Save Management"
+msgstr "Gerenciamento de salvamentos em massa"
+
+#: saves.c:1804 saves.c:2049 saves.c:2144
+msgid "Copy selected Saves to Memory Card"
+msgstr "Copiar dados salvos selecionados para o Memory Card"
+
+#: saves.c:1806 saves.c:1811 saves.c:2051 saves.c:2055 saves.c:2146
+#: saves.c:2150
+msgid "Copy Saves to MemCard"
+msgstr "Copiar dados salvos para o MemCard"
+
+#: saves.c:1809 saves.c:2053 saves.c:2148
+msgid "Copy all Saves to Memory Card"
+msgstr "Copiar todos os dados salvos para o Memory Card"
+
+#: saves.c:1851
+msgid "Copy selected Saves to Backup Storage"
+msgstr "Copiar dados salvos selecionados para armazenamento de backup"
+
+#: saves.c:1853 saves.c:1858 saves.c:1866 saves.c:1874
+msgid "Copy Saves to Backup Storage"
+msgstr "Copiar dados salvos para armazenamento de backup"
+
+#: saves.c:1856
+msgid "Copy all Saves to Backup Storage"
+msgstr "Copiar todos os dados salvos para armazenamento de backup"
+
+#: saves.c:1861
+msgid ".PSU Export selected Saves to Backup Storage"
+msgstr "Exportar .PSU dos dados salvos selecionados para backup"
+
+#: saves.c:1869
+msgid ".PSU Export All Saves to Backup Storage"
+msgstr "Exportar .PSU de todos os dados salvos para backup"
+
+#: saves.c:1880 saves.c:2162
+msgid "Memory Card Image"
+msgstr "Imagem do Memory Card"
+
+#: saves.c:1885
+msgid "Dump Memory Card to .MCR image"
+msgstr "Criar imagem .MCR do Memory Card"
+
+#: saves.c:1887
+msgid "Save .MCR image to Storage"
+msgstr "Salvar imagem .MCR no armazenamento"
+
+#: saves.c:1892
+msgid "Dump Memory Card to .PS2 image (ECC)"
+msgstr "Criar imagem .PS2 do Memory Card (ECC)"
+
+#: saves.c:1894
+msgid "Save .PS2 image to Storage"
+msgstr "Salvar imagem .PS2 no armazenamento"
+
+#: saves.c:1897
+msgid "Dump Memory Card to .VMC image (raw)"
+msgstr "Criar imagem .VMC do Memory Card (bruta)"
+
+#: saves.c:1899
+msgid "Save .VMC image to Storage"
+msgstr "Salvar imagem .VMC no armazenamento"
+
+#: saves.c:2040
+msgid "Memory Card Management"
+msgstr "Gerenciamento de memory card"
+
+#: saves.c:2058 saves.c:2153
+msgid "Export selected Saves to Storage (.PSV)"
+msgstr "Exportar dados salvos selecionados para o armazenamento (.PSV)"
+
+#: saves.c:2060 saves.c:2064 saves.c:2155 saves.c:2159
+msgid "Export Saves to Storage"
+msgstr "Exportar dados salvos para o armazenamento"
+
+#: saves.c:2062 saves.c:2157
+msgid "Export all Saves to Storage (.PSV)"
+msgstr "Exportar todos os dados salvos para o armazenamento (.PSV)"
+
+#: saves.c:2067 saves.c:2248
+msgid "Virtual Memory Card"
+msgstr "Memory card virtual"
+
+#: saves.c:2070
+msgid "Export Memory Card to .VM1 format"
+msgstr "Exportar Memory Card para o formato .VM1"
+
+#: saves.c:2073
+msgid "Save .VM1 Memory Card to Storage"
+msgstr "Salvar Memory Card .VM1 no armazenamento"
+
+#: saves.c:2076
+msgid "Export Memory Card to .VMP format"
+msgstr "Exportar Memory Card para o formato .VMP"
+
+#: saves.c:2079
+msgid "Save .VMP Memory Card to Storage"
+msgstr "Salvar Memory Card .VMP no armazenamento"
+
+#: saves.c:2083 saves.c:2171
+msgid "Import Saves to Virtual Card"
+msgstr "Importar dados salvos para cartão virtual"
+
+#: saves.c:2165
+msgid "Write image to Memory Card (overwrites the card)"
+msgstr "Gravar imagem no Memory Card (sobrescreve o cartão)"
+
+#: saves.c:2167
+msgid "Write image to MemCard"
+msgstr "Gravar imagem no MemCard"
+
+#: saves.c:2234
+msgid "Packed PS1 Save"
+msgstr "Jogo salvo de PS1 compactado"
+
+#: saves.c:2234
+msgid "Packed PS2 Save"
+msgstr "Jogo salvo de PS2 compactado"
+
+#: saves.c:2237 saves.c:2250 saves.c:2281
+msgid "Folder"
+msgstr "Pasta"
+
+#: saves.c:2262
+msgid "PS1 Save"
+msgstr "Jogo salvo de PS1"
+
+#: saves.c:2278
+msgid "PS2 Save"
+msgstr "Jogo salvo de PS2"
+
+#: saves.c:2282
+msgid "Icon"
+msgstr "Ícone"
+
+#: saves.c:2292
+msgid "Save"
+msgstr "Jogo salvo"
+
+#: saves.c:2293
+msgid "Title"
+msgstr "Título"
+
+#: saves.c:2295
+msgid "Dir Name"
+msgstr "Nome da pasta"
+
+#: settings.c:23
+msgid "Disabled"
+msgstr "Desativado"
+
+#: settings.c:23
+msgid "by Name"
+msgstr "por nome"
+
+#: settings.c:23
+msgid "by Title ID"
+msgstr "por ID do título"
+
+#: settings.c:23
+msgid "by Type"
+msgstr "por tipo"
+
+#: settings.c:27
+msgid "Background Music"
+msgstr "Música de fundo"
+
+#: settings.c:33
+msgid "Menu Animations"
+msgstr "Animações do menu"
+
+#: settings.c:39
+msgid "Sort Saves"
+msgstr "Ordenar dados salvos"
+
+#: settings.c:45
+msgid "External Saves Source"
+msgstr "Fonte de dados salvos externos"
+
+#: settings.c:51
+msgid "Video Mode (on restart)"
+msgstr "Modo de vídeo (ao reiniciar)"
+
+#: settings.c:57
+msgid "Check for Updates"
+msgstr "Verificar atualizações"
+
+#: settings.c:71
+msgid "Clear Local Cache"
+msgstr "Limpar cache local"
+
+#: settings.c:77
+msgid "Debug Log"
+msgstr "Log de depuração"
+
+#: settings.c:132
+#, c-format
+msgid "RAM cache cleaned (%d files)"
+msgstr "Cache da RAM limpo (%d arquivos)"
+
+#: settings.c:139
+msgid "Local cache folder cleaned:"
+msgstr "Pasta de cache local limpa:"
+
+#: settings.c:148
+msgid "Error! Can't download data update pack!"
+msgstr "Erro! Não é possível baixar o pacote de atualização de dados!"
+
+#: settings.c:153
+#, c-format
+msgid "Successfully updated %d data files!"
+msgstr "%d arquivos de dados atualizados com sucesso!"
+
+#: settings.c:155
+msgid "Error! Can't extract data update pack!"
+msgstr "Erro! Não é possível extrair o pacote de atualização de dados!"
+
+#: settings.c:203
+msgid "(PS2 Network Adapter and DHCP required)"
+msgstr "(Requer adaptador de rede do PS2 e DHCP)"
+
+#: settings.c:203
+msgid "Can't check for updates: no network connection"
+msgstr "Não é possível verificar atualizações: sem conexão de rede"
+
+#: settings.c:210 settings.c:224
+msgid "Can't check for updates:"
+msgstr "Não é possível verificar atualizações:"
+
+#: settings.c:210
+msgid "GitHub couldn't be reached"
+msgstr "não foi possível acessar o GitHub"
+
+#: settings.c:224
+msgid "unexpected reply from GitHub"
+msgstr "resposta inesperada do GitHub"
+
+#: settings.c:236
+#, c-format
+msgid "Apollo Save Tool v%s is up to date"
+msgstr "O Apollo Save Tool v%s está atualizado"
+
+#: settings.c:237
+msgid "Latest release:"
+msgstr "Versão mais recente:"
+
+#: settings.c:247
+msgid "Download it from:"
+msgstr "Baixe em:"
+
+#: settings.c:247 settings.c:251
+msgid "New version available:"
+msgstr "Nova versão disponível:"
+
+#: settings.c:251
+msgid "Download update to:"
+msgstr "Baixar atualização para:"
+
+#: settings.c:254
+msgid "Update downloaded to:"
+msgstr "Atualização baixada para:"
+
+#: settings.c:256
+msgid "Error! Can't download the update"
+msgstr "Erro! Não é possível baixar a atualização"
+
+#: settings.c:310
+msgid "Debug Logging Disabled"
+msgstr "Registro de depuração desativado"
+
+#: settings.c:317
+msgid "Error! Can't create the log file:"
+msgstr "Erro! Não é possível criar o arquivo de log:"
+
+#: settings.c:321
+msgid "Debug Logging Enabled!"
+msgstr "Registro de depuração habilitado!"

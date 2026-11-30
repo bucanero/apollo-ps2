@@ -64,7 +64,7 @@ static void importDbSave(const save_entry_t* entry, const char* file, int dst, i
 	{
 		if (!http_download(entry->path, file, APOLLO_LOCAL_CACHE "tmpsave.zip", 1))
 		{
-			show_message("Error downloading save game from:\n%s", path);
+			show_message("%s\n%s", _("Error downloading save game from:"), path);
 			return;
 		}
 		strcpy(path, APOLLO_LOCAL_CACHE "tmpsave.zip");
@@ -77,9 +77,9 @@ static void importDbSave(const save_entry_t* entry, const char* file, int dst, i
 		_set_dest_path(dst_path, dst, (entry->flags & SAVE_FLAG_PS1) ? PS1_SAVES_PATH_USB : PS2_SAVES_PATH_USB);
 
 		if (mkdirs(dst_path) == SUCCESS && extract_zip(path, dst_path))
-			show_message("Save game successfully copied to:\n%s", dst_path);
+			show_message("%s\n%s", _("Save game successfully copied to:"), dst_path);
 		else
-			show_message("Error extracting save game!\n%s", path);
+			show_message("%s\n%s", _("Error extracting save game!"), path);
 
 		if (entry->flags & SAVE_FLAG_ONLINE)
 			unlink_secure(path);
@@ -93,7 +93,7 @@ static void importDbSave(const save_entry_t* entry, const char* file, int dst, i
 
 	if (!psv_data)
 	{
-		show_message("Error extracting PSV data from:\n%s", path);
+		show_message("%s\n%s", _("Error extracting PSV data from:"), path);
 		return;
 	}
 
@@ -105,9 +105,9 @@ static void importDbSave(const save_entry_t* entry, const char* file, int dst, i
 	end_progress_bar();
 
 	if(ret)
-		show_message("Save game successfully imported to:\n%s", path);
+		show_message("%s\n%s", _("Save game successfully imported to:"), path);
 	else
-		show_message("Error! Export folder is not available:\n%s", path);
+		show_message("%s\n%s", _("Error! Export folder is not available:"), path);
 }
 
 static uint32_t get_filename_id(const char* dir)
@@ -135,7 +135,7 @@ static void zipSave(const save_entry_t* entry, int dst)
 	_set_dest_path(exp_path, dst, EXPORT_PATH);
 	if (mkdirs(exp_path) != SUCCESS)
 	{
-		show_message("Error! Export folder is not available:\n%s", exp_path);
+		show_message("%s\n%s", _("Error! Export folder is not available:"), exp_path);
 		return;
 	}
 
@@ -162,7 +162,7 @@ static void zipSave(const save_entry_t* entry, int dst)
 	free(tmp);
 
 	stop_loading_screen();
-	show_message("Zip file successfully saved to:\n%s%08d.zip", exp_path, fid);
+	show_message("%s\n%s%08d.zip", _("Zip file successfully saved to:"), exp_path, fid);
 }
 
 static void copySave(const save_entry_t* save, int dev)
@@ -173,13 +173,13 @@ static void copySave(const save_entry_t* save, int dev)
 	_set_dest_path(exp_path, dev, PS2_SAVES_PATH_USB);
 	if (strncmp(save->path, exp_path, strlen(exp_path)) == 0)
 	{
-		show_message("Copy operation cancelled!\nSame source and destination.");
+		show_message("%s\n%s", _("Copy operation cancelled!"), _("Same source and destination."));
 		return;
 	}
 
 	if (mkdirs(exp_path) != SUCCESS)
 	{
-		show_message("Error! Export folder is not available:\n%s", exp_path);
+		show_message("%s\n%s", _("Error! Export folder is not available:"), exp_path);
 		return;
 	}
 
@@ -193,7 +193,7 @@ static void copySave(const save_entry_t* save, int dev)
 	free(copy_path);
 
 	stop_loading_screen();
-	show_message("Files successfully copied to:\n%s", exp_path);
+	show_message("%s\n%s", _("Files successfully copied to:"), exp_path);
 }
 
 static int _copy_save_memcard(const save_entry_t* save, int dev)
@@ -212,7 +212,7 @@ static void copySaveMC(const save_entry_t* save, int dev)
 	//source save is already on HDD
 	if (save->flags & SAVE_FLAG_MEMCARD)
 	{
-		show_message("Copy operation cancelled!\nSame source and destination.");
+		show_message("%s\n%s", _("Copy operation cancelled!"), _("Same source and destination."));
 		return;
 	}
 
@@ -221,9 +221,9 @@ static void copySaveMC(const save_entry_t* save, int dev)
 	stop_loading_screen();
 
 	if (ret)
-		show_message("Files successfully copied to:\nmc%d:/%s", dev, save->dir_name);
+		show_message("%s\nmc%d:/%s", _("Files successfully copied to:"), dev, save->dir_name);
 	else
-		show_message("Error! Can't copy Save-game folder:\n%s", save->path);
+		show_message("%s\n%s", _("Error! Can't copy Save-game folder:"), save->path);
 }
 
 static void copyAllSavesMC(const save_entry_t* save, int dev, int all)
@@ -277,7 +277,7 @@ static void copyAllSavesMC(const save_entry_t* save, int dev, int all)
 
 	end_progress_bar();
 
-	show_message("%d/%d Saves copied to Memory Card %d", done, done+err_count, dev+1);
+	show_message(_("%d/%d Saves copied to Memory Card %d"), done, done+err_count, dev+1);
 }
 
 static void copyAllSavesVMC(const save_entry_t* save, int dev, int all)
@@ -304,7 +304,7 @@ static void copyAllSavesVMC(const save_entry_t* save, int dev, int all)
 
 	end_progress_bar();
 
-	show_message("%d/%d Saves copied to Memory Card %d", done, done+err_count, dev+1);
+	show_message(_("%d/%d Saves copied to Memory Card %d"), done, done+err_count, dev+1);
 }
 
 static void exportAllSavesVMC(const save_entry_t* save, int dev, int all)
@@ -332,7 +332,7 @@ static void exportAllSavesVMC(const save_entry_t* save, int dev, int all)
 
 	end_progress_bar();
 
-	show_message("%d/%d Saves exported to\n%s", done, done+err_count, outPath);
+	show_message("%d/%d %s\n%s", done, done+err_count, _("Saves exported to:"), outPath);
 }
 
 static void extractArchive(const char* file_path)
@@ -368,9 +368,9 @@ static void extractArchive(const char* file_path)
 	}
 
 	if (ret)
-		show_message("All files extracted to:\n%s", exp_path);
+		show_message("%s\n%s", _("All files extracted to:"), exp_path);
 	else
-		show_message("Error: %s couldn't be extracted", file_path);
+		show_message(_("Error: %s couldn't be extracted"), file_path);
 }
 
 /*
@@ -533,10 +533,10 @@ static void enableWebServer(dWebReqHandler_t handler, void* data, int port)
 
 	if (dbg_webserver_start(port, handler, data))
 	{
-		show_message("Web Server on http://%s:%d\nPress OK to stop the Server.", ip_info.ip, port);
+		show_message("%s http://%s:%d\n%s", _("Web Server on"), ip_info.ip, port, _("Press OK to stop the Server."));
 		dbg_webserver_stop();
 	}
-	else show_message("Error starting Web Server!");
+	else show_message(_("Error starting Web Server!"));
 */
 }
 
@@ -587,9 +587,9 @@ static void importSave(const save_entry_t* save, const char* mc_path)
 	end_progress_bar();
 
 	if (ret)
-		show_message("Save successfully imported to %s", mc_path);
+		show_message(_("Save successfully imported to %s"), mc_path);
 	else
-		show_message("Error: save couldn't be imported");
+		show_message(_("Error: save couldn't be imported"));
 }
 
 static void copyAllSavesUSB(const save_entry_t* save, int dev, int all)
@@ -605,7 +605,7 @@ static void copyAllSavesUSB(const save_entry_t* save, int dev, int all)
 	_set_dest_path(dst_path, dev, (save->flags & SAVE_FLAG_PS1) ? PS1_SAVES_PATH_USB : PS2_SAVES_PATH_USB);
 	if (!list || mkdirs(dst_path) != SUCCESS)
 	{
-		show_message("Error! Folder is not available:\n%s", dst_path);
+		show_message("%s\n%s", _("Error! Folder is not available:"), dst_path);
 		return;
 	}
 
@@ -638,7 +638,7 @@ static void copyAllSavesUSB(const save_entry_t* save, int dev, int all)
 	}
 
 	end_progress_bar();
-	show_message("%d/%d Saves copied to:\n%s", done, done+err_count, dst_path);
+	show_message("%d/%d %s\n%s", done, done+err_count, _("Saves copied to:"), dst_path);
 }
 
 static void* ps2_host_callback(int id, uint32_t* size)
@@ -876,7 +876,7 @@ static int apply_save_patches(save_entry_t* entry)
         entry->flags |= SAVE_FLAG_UPDATED;
 
         free(code->name);
-        asprintf(&code->name, "%c %s", CHAR_TAG_LOCKED, lock ? "Remove copy protection (unlock save)" : "Add copy protection (lock save)");
+        asprintf(&code->name, "%c %s", CHAR_TAG_LOCKED, lock ? _("Remove copy protection (unlock save)") : _("Add copy protection (lock save)"));
     }
 
     return ret;
@@ -886,15 +886,15 @@ static void resignSave(save_entry_t* entry)
 {
     if (!apply_save_patches(entry))
     {
-        show_message("Error! Copy protection of %s couldn't be changed", entry->dir_name);
+        show_message(_("Error! Copy protection of %s couldn't be changed"), entry->dir_name);
         return;
     }
 
     LOG("Applying cheats to '%s'...", entry->name);
     if (!apply_cheat_patches(entry))
-        show_message("Error! Cheat codes couldn't be applied");
+        show_message(_("Error! Cheat codes couldn't be applied"));
     else
-        show_message("Save %s successfully modified!", entry->dir_name);
+        show_message(_("Save %s successfully modified!"), entry->dir_name);
 
     // VMC changes are written to the card image when leaving the save
     if (entry->flags & SAVE_FLAG_VMC)
@@ -906,7 +906,7 @@ static int deleteSave(const save_entry_t* save)
 	char path[256];
 	int ret = 0;
 
-	if (!show_dialog(DIALOG_TYPE_YESNO, "Do you want to delete %s?", save->dir_name))
+	if (!show_dialog(DIALOG_TYPE_YESNO, _("Do you want to delete %s?"), save->dir_name))
 		return 0;
 
 	if (save->flags & SAVE_FLAG_VMC)
@@ -935,9 +935,9 @@ static int deleteSave(const save_entry_t* save)
 	}
 
 	if (ret)
-		show_message("Save successfully deleted:\n%s", save->dir_name);
+		show_message("%s\n%s", _("Save successfully deleted:"), save->dir_name);
 	else
-		show_message("Error! Couldn't delete save:\n%s", save->dir_name);
+		show_message("%s\n%s", _("Error! Couldn't delete save:"), save->dir_name);
 
 	return ret;
 }
@@ -984,7 +984,7 @@ static void exportAllSaves(const save_entry_t* save, int dev, int all)
 	end_progress_bar();
 
 	*strrchr(outPath, '/') = 0;
-	show_message("%d/%d Saves exported to:\n%s", done, done+err_count, outPath);
+	show_message("%d/%d %s\n%s", done, done+err_count, _("Saves exported to:"), outPath);
 }
 
 static void export_ps2save(const save_entry_t* save, int type, int dst_id)
@@ -1026,9 +1026,9 @@ static void export_ps2save(const save_entry_t* save, int type, int dst_id)
 	end_progress_bar();
 
 	if (ret)
-		show_message("Save successfully exported to:\n%s", outPath);
+		show_message("%s\n%s", _("Save successfully exported to:"), outPath);
 	else
-		show_message("Error exporting save:\n%s", save->path);
+		show_message("%s\n%s", _("Error exporting save:"), save->path);
 }
 
 static void export_vmcsave(const save_entry_t* save, int type, int dst_id)
@@ -1064,9 +1064,9 @@ static void export_vmcsave(const save_entry_t* save, int type, int dst_id)
 	end_progress_bar();
 
 	if (ret)
-		show_message("Save successfully exported to:\n%s", outPath);
+		show_message("%s\n%s", _("Save successfully exported to:"), outPath);
 	else
-		show_message("Error exporting save:\n%s", save->path);
+		show_message("%s\n%s", _("Error exporting save:"), save->path);
 }
 
 static void exportVmc1Save(const save_entry_t* save, int type, int dst_id)
@@ -1086,9 +1086,9 @@ static void exportVmc1Save(const save_entry_t* save, int type, int dst_id)
 	}
 
 	if (saveSingleSave(outPath, save->icon[0], type))
-		show_message("Save successfully exported to:\n%s", outPath);
+		show_message("%s\n%s", _("Save successfully exported to:"), outPath);
 	else
-		show_message("Error exporting save:\n%s", save->path);
+		show_message("%s\n%s", _("Error exporting save:"), save->path);
 }
 
 static void export_ps1vmc(const char* vm1_file, int dst, int vmp)
@@ -1099,16 +1099,16 @@ static void export_ps1vmc(const char* vm1_file, int dst, int vmp)
 	_set_dest_path(dst_path, dst, IMP_PS1VMC_PATH_USB);
 	if (mkdirs(dst_path) != SUCCESS)
 	{
-		show_message("Error! Export folder is not available:\n%s", dst_path);
+		show_message("%s\n%s", _("Error! Export folder is not available:"), dst_path);
 		return;
 	}
 
 	snprintf(dstfile, sizeof(dstfile), "%s%s.%s", dst_path, vm1_file, vmp ? "VMP" : "VM1");
 
 	if (saveMemoryCard(dstfile, vmp ? PS1CARD_VMP : PS1CARD_RAW, 0))
-		show_message("Memory card successfully exported to:\n%s", dstfile);
+		show_message("%s\n%s", _("Memory card successfully exported to:"), dstfile);
 	else
-		show_message("Error! Failed to export PS1 memory card");
+		show_message(_("Error! Failed to export PS1 memory card"));
 }
 
 static void dumpMemoryCard(const save_entry_t* save, int dst, int type)
@@ -1122,7 +1122,7 @@ static void dumpMemoryCard(const save_entry_t* save, int dst, int type)
 	_set_dest_path(dst_path, dst, (type == CMD_DUMP_MC_PS1) ? IMP_PS1VMC_PATH_USB : IMP_PS2VMC_PATH_USB);
 	if (mkdirs(dst_path) != SUCCESS)
 	{
-		show_message("Error! Export folder is not available:\n%s", dst_path);
+		show_message("%s\n%s", _("Error! Export folder is not available:"), dst_path);
 		return;
 	}
 
@@ -1136,11 +1136,11 @@ static void dumpMemoryCard(const save_entry_t* save, int dst, int type)
 		ret = mc_dump_ps2_image(port, dst_path, type == CMD_DUMP_MC_PS2, &ecc_errors);
 
 	if (ret == MC_IMG_OK && ecc_errors)
-		show_message("Memory Card dumped to:\n%s\n\nWarning: %u page(s) had ECC errors\nand were saved as read", dst_path, (unsigned int) ecc_errors);
+		show_message("%s\n%s\n\n%s %u\n%s", _("Memory Card dumped to:"), dst_path, _("Warning! Pages with ECC errors (saved as read):"), (unsigned int) ecc_errors);
 	else if (ret == MC_IMG_OK)
-		show_message("Memory Card successfully dumped to:\n%s", dst_path);
+		show_message("%s\n%s", _("Memory Card successfully dumped to:"), dst_path);
 	else
-		show_message("Error! Failed to dump mc%d:\n%s", port, mc_image_error(ret));
+		show_message("%s mc%d:\n%s", _("Error! Failed to dump"), port, mc_image_error(ret));
 }
 
 static void restoreMemoryCard(const char* image, int dst)
@@ -1150,18 +1150,18 @@ static void restoreMemoryCard(const char* image, int dst)
 
 	if ((ret = mc_check_ps2_restore(port, image, &info)) != MC_IMG_OK)
 	{
-		show_message("Error! Can't write image to mc%d:\n%s", port, mc_image_error(ret));
+		show_message("%s mc%d:\n%s", _("Error! Can't write image to"), port, mc_image_error(ret));
 		return;
 	}
 
-	if (!show_dialog(DIALOG_TYPE_YESNO, "ALL data on mc%d: will be replaced by:\n%s\n\nThis cannot be undone. Continue?", port, image))
+	if (!show_dialog(DIALOG_TYPE_YESNO, "mc%d: %s\n%s\n\n%s", port, _("ALL data will be replaced by:"), image, _("This cannot be undone. Continue?")))
 		return;
 
 	ret = mc_restore_ps2_image(port, image);
 	if (ret == MC_IMG_OK)
-		show_message("Memory Card image successfully written to mc%d:", port);
+		show_message(_("Memory Card image successfully written to mc%d:"), port);
 	else
-		show_message("Error writing image to mc%d:\n%s\n\nThe Memory Card contents are now incomplete!", port, mc_image_error(ret));
+		show_message("%s mc%d:\n%s\n\n%s", _("Error writing image to"), port, mc_image_error(ret), _("The Memory Card contents are now incomplete!"));
 }
 
 static void import_save2vmc(const char* src, int type)
@@ -1197,9 +1197,9 @@ static void import_save2vmc(const char* src, int type)
 	end_progress_bar();
 
 	if (ret)
-		show_message("Successfully imported to VMC:\n%s", src);
+		show_message("%s\n%s", _("Successfully imported to VMC:"), src);
 	else
-		show_message("Error importing save:\n%s", src);
+		show_message("%s\n%s", _("Error importing save:"), src);
 }
 
 static void copyVmcSave(const save_entry_t* save, const char* mc_path)
@@ -1209,9 +1209,9 @@ static void copyVmcSave(const save_entry_t* save, const char* mc_path)
 	end_progress_bar();
 
 	if (ret)
-		show_message("Files successfully copied to:\n%s%s", mc_path, save->dir_name);
+		show_message("%s\n%s%s", _("Files successfully copied to:"), mc_path, save->dir_name);
 	else
-		show_message("Error! Can't copy Save-game folder:\n%s", save->path);
+		show_message("%s\n%s", _("Error! Can't copy Save-game folder:"), save->path);
 }
 
 static int _copy_save_file(const char* src_path, const char* dst_path, const char* filename)
@@ -1237,12 +1237,12 @@ static void exportSaveFile(const save_entry_t* entry, const char* filename)
 	{
 		strlcat(path, filename, sizeof(path));
 if(0)//		if (entry->flags & SAVE_FLAG_PSP && !psp_DecryptSavedata(entry->path, path, key))
-			show_message("Error! File %s couldn't be exported", filename);
+			show_message(_("Error! File %s couldn't be exported"), filename);
 
-		show_message("File successfully exported to:\n%s", path);
+		show_message("%s\n%s", _("File successfully exported to:"), path);
 	}
 	else
-		show_message("Error! File %s couldn't be exported", filename);
+		show_message(_("Error! File %s couldn't be exported"), filename);
 }
 
 static void importSaveFile(const save_entry_t* entry, const char* filename)
@@ -1252,7 +1252,7 @@ static void importSaveFile(const save_entry_t* entry, const char* filename)
 	snprintf(path, sizeof(path), APOLLO_USER_PATH "%s/%s", entry->title_id, filename);
 	if (file_exists(path) != SUCCESS)
 	{
-		show_message("Error! Can't find save-game file:\n%s", path);
+		show_message("%s\n%s", _("Error! Can't find save-game file:"), path);
 		return;
 	}
 
@@ -1262,12 +1262,12 @@ static void importSaveFile(const save_entry_t* entry, const char* filename)
 	if (_copy_save_file(path, entry->path, filename))
 	{
 if(0)//		if (entry->flags & SAVE_FLAG_PSP && !psp_EncryptSavedata(entry->path, filename, key))
-			show_message("Error! File %s couldn't be imported", filename);
+			show_message(_("Error! File %s couldn't be imported"), filename);
 
-		show_message("File successfully imported to:\n%s%s", entry->path, filename);
+		show_message("%s\n%s%s", _("File successfully imported to:"), entry->path, filename);
 	}
 	else
-		show_message("Error! File %s couldn't be imported", filename);
+		show_message(_("Error! File %s couldn't be imported"), filename);
 }
 
 static void downloadLink(const char* path)
@@ -1275,15 +1275,15 @@ static void downloadLink(const char* path)
 	char url[256] = "http://";
 	char out_path[256];
 
-	if (!osk_dialog_get_text("Download URL", url, sizeof(url)))
+	if (!osk_dialog_get_text(_("Download URL"), url, sizeof(url)))
 		return;
 
 	snprintf(out_path, sizeof(out_path), "%s%s", path, strrchr(url, '/')+1);
 
 	if (http_download(url, NULL, out_path, 1))
-		show_message("File successfully downloaded to:\n%s", out_path);
+		show_message("%s\n%s", _("File successfully downloaded to:"), out_path);
 	else
-		show_message("Error! File couldn't be downloaded");
+		show_message(_("Error! File couldn't be downloaded"));
 }
 
 void execCodeCommand(code_entry_t* code, const char* codecmd)
@@ -1343,9 +1343,9 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 
 		case CMD_IMP_VMC1SAVE:
 			if (openSingleSave(code->file, (int*) host_buf))
-				show_message("Save successfully imported:\n%s", code->file);
+				show_message("%s\n%s", _("Save successfully imported:"), code->file);
 			else
-				show_message("Error! Couldn't import save:\n%s", code->file);
+				show_message("%s\n%s", _("Error! Couldn't import save:"), code->file);
 
 			selected_entry->flags |= SAVE_FLAG_UPDATED;
 			code->activated = 0;

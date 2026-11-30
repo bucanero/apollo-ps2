@@ -454,16 +454,16 @@ const char* mc_image_error(int err)
 	switch (err)
 	{
 	case MC_IMG_OK:              return "OK";
-	case MC_IMG_ERR_NOCARD:      return "No Memory Card of the right type in the slot";
-	case MC_IMG_ERR_UNFORMATTED: return "Memory Card is not formatted (or unreadable)";
-	case MC_IMG_ERR_UNSUPPORTED: return "Unsupported Memory Card geometry";
-	case MC_IMG_ERR_FILE:        return "Cannot read or write the image file";
-	case MC_IMG_ERR_BADIMAGE:    return "File is not a formatted PS2 Memory Card image";
-	case MC_IMG_ERR_SIZE:        return "Image size does not match the Memory Card";
-	case MC_IMG_ERR_READ:        return "Memory Card read error";
-	case MC_IMG_ERR_ERASE:       return "Memory Card erase error";
-	case MC_IMG_ERR_WRITE:       return "Memory Card write error";
-	case MC_IMG_ERR_VERIFY:      return "Verification failed (bad block?)";
-	default:                     return "Unknown error";
+	case MC_IMG_ERR_NOCARD:      return _("No Memory Card of the right type in the slot");
+	case MC_IMG_ERR_UNFORMATTED: return _("Memory Card is not formatted (or unreadable)");
+	case MC_IMG_ERR_UNSUPPORTED: return _("Unsupported Memory Card geometry");
+	case MC_IMG_ERR_FILE:        return _("Cannot read or write the image file");
+	case MC_IMG_ERR_BADIMAGE:    return _("File is not a formatted PS2 Memory Card image");
+	case MC_IMG_ERR_SIZE:        return _("Image size does not match the Memory Card");
+	case MC_IMG_ERR_READ:        return _("Memory Card read error");
+	case MC_IMG_ERR_ERASE:       return _("Memory Card erase error");
+	case MC_IMG_ERR_WRITE:       return _("Memory Card write error");
+	case MC_IMG_ERR_VERIFY:      return _("Verification failed (bad block?)");
+	default:                     return _("Unknown error");
 	}
 }

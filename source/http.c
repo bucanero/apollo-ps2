@@ -19,7 +19,8 @@
 #define HTTP_FAILED	 	0
 #define HTTP_USER_AGENT "Mozilla/5.0 (PLAYSTATION 2; 1.00)"
 
-#define NET_WAIT_SECONDS	10
+#define NET_LINK_SECONDS	10
+#define NET_DHCP_SECONDS	30	// a router can take a while to answer (and lwIP backs off between tries)
 #define NET_RETRY_SECONDS	30	// after a failed connection, don't wait again before this
 
 enum net_state_enum
@@ -33,12 +34,12 @@ static int net_state = NET_STATE_DOWN;
 static int net_stack = 0;
 static time_t net_fail_time = 0;
 
-// Polls check() once per second, for up to NET_WAIT_SECONDS
-static int _wait_net_state(int (*check)(void))
+// Polls check() once per second, for up to seconds
+static int _wait_net_state(int (*check)(void), int seconds)
 {
 	for (int i = 0; check() <= 0; i++)
 	{
-		if (i >= NET_WAIT_SECONDS)
+		if (i >= seconds)
 			return 0;
 
 		sleep(1);
@@ -63,7 +64,12 @@ static int _dhcp_is_bound(void)
 	return (ip_info.dhcp_status == DHCP_STATE_BOUND || ip_info.dhcp_status == DHCP_STATE_OFF);
 }
 
-static int _enable_dhcp(void)
+/*
+ * (Re)starts the DHCP client, once the link is up: a DISCOVER sent while the
+ * link is still down is lost, and lwIP then only retries after backing off
+ * (1, 2, 4, 8... seconds), which can take longer than the wait.
+ */
+static int _start_dhcp(void)
 {
 	t_ip_info ip_info;
 
@@ -71,7 +77,10 @@ static int _enable_dhcp(void)
 		return 0;
 
 	if (ip_info.dhcp_enabled)
-		return 1;
+	{
+		ip_info.dhcp_enabled = 0;
+		ps2ip_setconfig(&ip_info);
+	}
 
 	ip_info.dhcp_enabled = 1;
 	return (ps2ip_setconfig(&ip_info) >= 0);
@@ -101,12 +110,6 @@ static int _start_network(void)
 	ps2ipInit(&ip, &nm, &gw);
 	net_stack = 1;
 
-	if (!_enable_dhcp())
-	{
-		LOG("Failed to enable DHCP");
-		return 0;
-	}
-
 	return 1;
 }
 
@@ -133,10 +136,13 @@ int network_up(void)
 	if (!net_stack && !_start_network())
 		LOG("Network adapter not available");
 
-	else if (LOG("Waiting for network link..."), !_wait_net_state(&_link_is_up))
+	else if (LOG("Waiting for network link..."), !_wait_net_state(&_link_is_up, NET_LINK_SECONDS))
 		LOG("Network link is down");
 
-	else if (LOG("Waiting for DHCP lease..."), !_wait_net_state(&_dhcp_is_bound))
+	else if (!_start_dhcp())
+		LOG("Failed to start DHCP");
+
+	else if (LOG("Waiting for DHCP lease..."), !_wait_net_state(&_dhcp_is_bound, NET_DHCP_SECONDS))
 		LOG("DHCP failed");
 
 	else

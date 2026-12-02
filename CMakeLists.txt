@@ -20,6 +20,8 @@ endif()
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=gnu11")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s")
+# Race-free timed semaphore waits for lwIP, SDL and pthreads (see source/waitsema.c)
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=WaitSemaEx")
 # Cache files in RAM when there's no USB storage (see source/ramcache.c)
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=fopen,--wrap=stat,--wrap=remove,--wrap=unlink,--wrap=chmod,--wrap=mkdir,--wrap=open,--wrap=read,--wrap=lseek,--wrap=close")
 
@@ -188,6 +190,7 @@ add_executable(${PROJECT_NAME}
   ${apollo_res}
   ${MCIMAGE_OBJ}
   source/common.c
+  source/waitsema.c
   source/config.c
   source/dialog.c
   source/draw.c

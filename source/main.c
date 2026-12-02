@@ -630,7 +630,11 @@ int main(int argc, char *argv[])
 	// then only gets to run (and feed the music) while the main thread sleeps:
 	// any long operation - card dumps, imports, zip extraction - silenced it.
 	// Run below it, so the audio thread preempts the main loop when it's due.
-	ChangeThreadPriority(GetThreadId(), 64);
+	// And below the network threads too (TCP/IP and NETMAN, 86-89): a busy
+	// main loop (a long save list draws slower than the vsync, so it never
+	// waits) otherwise starves them while the network is up, received frames
+	// pile up, and after a few minutes the console hangs.
+	ChangeThreadPriority(GetThreadId(), 100);
 
 	// Initialize SDL functions
 	LOG("Initializing SDL");

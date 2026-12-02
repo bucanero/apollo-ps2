@@ -440,7 +440,7 @@ void DrawTextureRotated(png_texture* tex, int x, int y, int z, int w, int h, u32
 	SDL_RenderCopyEx(renderer, tex->texture, NULL, &dest, angle, NULL, SDL_FLIP_NONE);
 }
 
-static int please_wait;
+static volatile int please_wait;
 static SDL_Thread* tid = NULL;
 
 static int loading_screen_thread(void* user_data)

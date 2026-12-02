@@ -48,150 +48,6 @@ void TTFUnloadFont(void)
    ttf_inited = 0;
 }
 
-/* function to render the character
-chr : character from 0 to 255
-bitmap: u8 bitmap passed to render the character character (max 256 x 256 x 1 (8 bits Alpha))
-*w : w is the bitmap width as input and the width of the character (used to increase X) as output
-*h : h is the bitmap height as input and the height of the character (used to Y correction combined with y_correction) as output
-y_correction : the Y correction to display the character correctly in the screen
-
-*/
-/*
-void TTF_to_Bitmap(uint8_t chr, uint8_t * bitmap, short *w, short *h, short *y_correction)
-{
-    if(f_face[0]) FT_Set_Pixel_Sizes(face[0], (*w), (*h));
-    if(f_face[1]) FT_Set_Pixel_Sizes(face[1], (*w), (*h));
-    if(f_face[2]) FT_Set_Pixel_Sizes(face[2], (*w), (*h));
-    if(f_face[3]) FT_Set_Pixel_Sizes(face[3], (*w), (*h));
-    
-    FT_GlyphSlot slot;
-
-    memset(bitmap, 0, (*w) * (*h));
-
-    FT_UInt index;
-
-    if(f_face[0] && (index = FT_Get_Char_Index(face[0], (char) chr))!=0 
-        && !FT_Load_Glyph(face[0], index, FT_LOAD_RENDER )) slot = face[0]->glyph;
-    else if(f_face[1] && (index = FT_Get_Char_Index(face[1], (char) chr))!=0 
-        && !FT_Load_Glyph(face[1], index, FT_LOAD_RENDER )) slot = face[1]->glyph;
-    else if(f_face[2] && (index = FT_Get_Char_Index(face[2], (char) chr))!=0 
-        && !FT_Load_Glyph(face[2], index, FT_LOAD_RENDER )) slot = face[2]->glyph;
-    else if(f_face[3] && (index = FT_Get_Char_Index(face[3], (char) chr))!=0 
-        && !FT_Load_Glyph(face[3], index, FT_LOAD_RENDER )) slot = face[3]->glyph;
-    else {(*w) = 0; return;}
-
-    int n, m, ww;
-
-    *y_correction = (*h) - 1 - slot->bitmap_top;
-    
-    ww = 0;
-
-    for(n = 0; n < slot->bitmap.rows; n++) {
-        for (m = 0; m < slot->bitmap.width; m++) {
-
-            if(m >= (*w) || n >= (*h)) continue;
-            
-            bitmap[m] = (u8) slot->bitmap.buffer[ww + m];
-        }
-    
-    bitmap += *w;
-
-    ww += slot->bitmap.width;
-    }
-
-    *w = ((slot->advance.x + 31) >> 6) + ((slot->bitmap_left < 0) ? -slot->bitmap_left : 0);
-    *h = slot->bitmap.rows;
-}
-
-int Render_String_UTF8(u16 * bitmap, int w, int h, u8 *string, int sw, int sh)
-{
-    int posx = 0;
-    int n, m, ww, ww2;
-    u8 color;
-    u32 ttf_char;
-
-    if(f_face[0]) FT_Set_Pixel_Sizes(face[0], sw, sh);
-    if(f_face[1]) FT_Set_Pixel_Sizes(face[1], sw, sh);
-    if(f_face[2]) FT_Set_Pixel_Sizes(face[2], sw, sh);
-    if(f_face[3]) FT_Set_Pixel_Sizes(face[3], sw, sh);
-
-    //FT_Set_Pixel_Sizes(face, sw, sh);
-    FT_GlyphSlot slot = NULL;
-
-    memset(bitmap, 0, w * h * 2);
-
-    while(*string) {
-
-        if(*string == 32 || *string == 9) {posx += sw>>1; string++; continue;}
-
-        if(*string & 128) {
-            m = 1;
-
-            if((*string & 0xf8)==0xf0) { // 4 bytes
-                ttf_char = (u32) (*(string++) & 3);
-                m = 3;
-            } else if((*string & 0xE0)==0xE0) { // 3 bytes
-                ttf_char = (u32) (*(string++) & 0xf);
-                m = 2;
-            } else if((*string & 0xE0)==0xC0) { // 2 bytes
-                ttf_char = (u32) (*(string++) & 0x1f);
-                m = 1;
-            } else {string++;continue;} // error!
-
-             for(n = 0; n < m; n++) {
-                if(!*string) break; // error!
-                    if((*string & 0xc0) != 0x80) break; // error!
-                    ttf_char = (ttf_char <<6) |((u32) (*(string++) & 63));
-             }
-           
-            if((n != m) && !*string) break;
-        
-        } else ttf_char = (u32) *(string++);
-
-        if(ttf_char == 13 || ttf_char == 10) ttf_char='/';
-
-        FT_UInt index;
-
-        if(f_face[0] && (index = FT_Get_Char_Index(face[0], ttf_char))!=0 
-            && !FT_Load_Glyph(face[0], index, FT_LOAD_RENDER )) slot = face[0]->glyph;
-        else if(f_face[1] && (index = FT_Get_Char_Index(face[1], ttf_char))!=0 
-            && !FT_Load_Glyph(face[1], index, FT_LOAD_RENDER )) slot = face[1]->glyph;
-        else if(f_face[2] && (index = FT_Get_Char_Index(face[2], ttf_char))!=0 
-            && !FT_Load_Glyph(face[2], index, FT_LOAD_RENDER )) slot = face[2]->glyph;
-        else if(f_face[3] && (index = FT_Get_Char_Index(face[3], ttf_char))!=0 
-            && !FT_Load_Glyph(face[3], index, FT_LOAD_RENDER )) slot = face[3]->glyph;
-        else ttf_char = 0;
-
-        if(ttf_char!=0 && slot->bitmap.buffer) {
-            ww = ww2 = 0;
-
-            int y_correction = sh - 1 - slot->bitmap_top;
-            if(y_correction < 0) y_correction = 0;
-            ww2 = y_correction * w;
-
-            for(n = 0; n < slot->bitmap.rows; n++) {
-                if(n + y_correction >= h) break;
-                for (m = 0; m < slot->bitmap.width; m++) {
-
-                    if(m + posx >= w) continue;
-                    
-                    color = (u8) slot->bitmap.buffer[ww + m];
-                    
-                    if(color) bitmap[posx + m + ww2] = (color<<8) | 0xfff;
-                }
-            
-            ww2 += w;
-
-            ww += slot->bitmap.width;
-            }
-            
-        }
-
-        if(slot) posx+= slot->bitmap.width;
-    }
-    return posx;
-}
-*/
 // constructor dinamico de fuentes 32 x 32
 
 typedef struct ttf_dyn {
@@ -205,11 +61,25 @@ typedef struct ttf_dyn {
 
 } ttf_dyn;
 
-// cached glyphs (0-127: ASCII); each is a 32x32 RGBA texture, 4 KB of EE
-// RAM, so the cache tops out at 3 MB. A screen of Japanese titles needs a
-// few hundred.
+// cached glyphs, 32x32 each. ASCII (0-127) are drawn into one atlas texture
+// (16 x 8 slots, 512x256 RGBA: 512 KB), so a line of text is one draw call.
+// The others (128+) are a texture each, 4 KB of EE RAM, so that cache tops
+// out at 2.5 MB; a screen of Japanese titles needs a few hundred.
 #define MAX_CHARS 768
 #define TEX_SZ 32
+
+#define ATLAS_COLS  16
+#define ATLAS_W     (ATLAS_COLS * TEX_SZ)
+#define ATLAS_H     ((128 / ATLAS_COLS) * TEX_SZ)
+
+static SDL_Texture *atlas = NULL;
+
+// queued atlas glyphs, drawn with a single SDL_RenderGeometry() call
+#define BATCH_GLYPHS 256
+
+static SDL_Vertex batch_vtx[BATCH_GLYPHS * 4];
+static int batch_idx[BATCH_GLYPHS * 6];
+static int batch_glyphs = 0;
 
 static ttf_dyn ttf_font_datas[MAX_CHARS];
 
@@ -292,6 +162,85 @@ static SDL_Texture* create_texture(const u8* bitmap)
     return (sdl_tex);
 }
 
+static void fill_glyph_pixels(u32* buf, const u8* bitmap)
+{
+    for (int i = 0; i < TEX_SZ*TEX_SZ; i++)
+        buf[i] = bitmap[i] ? (0x00FFFFFF | (bitmap[i] << 24)) : 0;
+}
+
+static SDL_Texture* get_atlas(void)
+{
+    void *pixels;
+    int pitch;
+
+    if (atlas)
+        return atlas;
+
+    atlas = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, ATLAS_W, ATLAS_H);
+    if (!atlas)
+        return NULL;
+
+    SDL_SetTextureBlendMode(atlas, SDL_BLENDMODE_BLEND);
+    if (SDL_LockTexture(atlas, NULL, &pixels, &pitch) == 0)
+    {
+        memset(pixels, 0, pitch * ATLAS_H);
+        SDL_UnlockTexture(atlas);
+    }
+
+    return atlas;
+}
+
+// Puts an ASCII glyph in its atlas slot
+static int atlas_store(int slot, const u8* bitmap)
+{
+    u32 buf[TEX_SZ * TEX_SZ];
+    SDL_Rect rect = { (slot % ATLAS_COLS) * TEX_SZ, (slot / ATLAS_COLS) * TEX_SZ, TEX_SZ, TEX_SZ };
+
+    if (!get_atlas())
+        return 0;
+
+    fill_glyph_pixels(buf, bitmap);
+    return (SDL_UpdateTexture(atlas, &rect, buf, TEX_SZ * 4) == 0);
+}
+
+// Draws the queued atlas glyphs: before anything else is drawn, so the order stays
+static void flush_glyphs(void)
+{
+    if (!batch_glyphs)
+        return;
+
+    SDL_RenderGeometry(renderer, atlas, batch_vtx, batch_glyphs * 4, batch_idx, batch_glyphs * 6);
+    batch_glyphs = 0;
+}
+
+static void queue_glyph(int slot, float x, float y, float w, float h, u32 rgba)
+{
+    // the glyphs are white: the vertex colour gives the text its colour
+    SDL_Color color = { RGBA_R(rgba), RGBA_G(rgba), RGBA_B(rgba), RGBA_A(rgba) };
+    // half a texel in, so nearest sampling at the edges never reads the next slot
+    float u0 = ((slot % ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_W;
+    float v0 = ((slot / ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_H;
+    float u1 = u0 + (TEX_SZ - 1.0f) / ATLAS_W;
+    float v1 = v0 + (TEX_SZ - 1.0f) / ATLAS_H;
+
+    if (batch_glyphs == BATCH_GLYPHS)
+        flush_glyphs();
+
+    SDL_Vertex *v = &batch_vtx[batch_glyphs * 4];
+    int *i = &batch_idx[batch_glyphs * 6];
+    int base = batch_glyphs * 4;
+
+    v[0] = (SDL_Vertex) { { x, y }, color, { u0, v0 } };
+    v[1] = (SDL_Vertex) { { x + w, y }, color, { u1, v0 } };
+    v[2] = (SDL_Vertex) { { x + w, y + h }, color, { u1, v1 } };
+    v[3] = (SDL_Vertex) { { x, y + h }, color, { u0, v1 } };
+
+    i[0] = base; i[1] = base + 1; i[2] = base + 2;
+    i[3] = base; i[4] = base + 2; i[5] = base + 3;
+
+    batch_glyphs++;
+}
+
 static void DrawTextBox_ttf(SDL_Texture* bitmap, float x, float y, float z, float w, float h, u32 rgba, float tx, float ty)
 {
     SDL_FRect dest = {
@@ -301,10 +250,8 @@ static void DrawTextBox_ttf(SDL_Texture* bitmap, float x, float y, float z, floa
         .h = h,
     };
 
-    // black (shadows) when the color's RGB is 0, white otherwise
-    u8 c = (rgba & 0xFFFFFF00) ? 0xFF : 0;
-
-    SDL_SetTextureColorMod(bitmap, c, c, c);
+    // the glyph is white: the colour mod gives the text its colour
+    SDL_SetTextureColorMod(bitmap, RGBA_R(rgba), RGBA_G(rgba), RGBA_B(rgba));
     SDL_SetTextureAlphaMod(bitmap, RGBA_A(rgba));
     SDL_RenderCopyF(renderer, bitmap, NULL, &dest);
 }
@@ -320,7 +267,7 @@ static void DrawTextBox_ttf(SDL_Texture* bitmap, float x, float y, float z, floa
 
 // Draws a character into its cache slot, from the TTF fonts or else the BIOS
 // font. Returns 0 if none has it.
-static int build_glyph(ttf_dyn* g, u32 chr)
+static int build_glyph(ttf_dyn* g, int slot_index, u32 chr)
 {
     u8 bitmap[TEX_SZ * TEX_SZ];
     FT_GlyphSlot slot = NULL;
@@ -354,6 +301,13 @@ static int build_glyph(ttf_dyn* g, u32 chr)
         g->height = g->width = KROM_EM;
     }
     else return 0;
+
+    // ASCII goes in the atlas
+    if(slot_index < 128) {
+        g->text = NULL;
+        g->flags = atlas_store(slot_index, bitmap);
+        return g->flags;
+    }
 
     // a reused slot still has the texture of the character it held
     if(g->text) SDL_DestroyTexture(g->text);
@@ -415,6 +369,7 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
         }
 
         if ((ttf_char < 32) && DrawIcon_cb) {
+            flush_glyphs();
             int resx = DrawIcon_cb(posx, posy, (char) ttf_char);
             if (resx > 0) {
                 posx += resx;
@@ -451,7 +406,7 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
         // building the character
         if(!(ttf_font_datas[l].flags & 1)) {
             // no font has it: show '?' (kept in the cache under the character)
-            if(!build_glyph(&ttf_font_datas[l], ttf_char) && !build_glyph(&ttf_font_datas[l], '?'))
+            if(!build_glyph(&ttf_font_datas[l], l, ttf_char) && !build_glyph(&ttf_font_datas[l], l, '?'))
                 continue;
 
             ttf_font_datas[l].ttf = ttf_char;
@@ -473,18 +428,26 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
         if((posx + cx) > Win_W_ttf || (posy + sh) > Win_H_ttf ) ccolor = 0;
 
         if(ccolor) {
-//            tiny3d_SetTextureWrap(0, tiny3d_TextureOffset(bitmap), 32, 32, 32 * 2,
-//                TINY3D_TEX_FORMAT_A4R4G4B4, TEXTWRAP_CLAMP, TEXTWRAP_CLAMP, TEXTURE_LINEAR);
+            float gx = (float) (Win_X_ttf + posx);
+            float gy = (float) (Win_Y_ttf + posy) + ((float) ttf_font_datas[l].y_start * sh) * 0.03125f;
 
-            if (bkcolor != 0) DrawBox_ttf((float) (Win_X_ttf + posx), (float) (Win_Y_ttf + posy) + ((float) ttf_font_datas[l].y_start * sh) * 0.03125f,
-            Z_ttf, (float) sw, (float) sh, bkcolor);
-            DrawTextBox_ttf(ttf_font_datas[l].text, (float) (Win_X_ttf + posx), (float) (Win_Y_ttf + posy) + ((float) ttf_font_datas[l].y_start * sh) * 0.03125f,
-            Z_ttf, (float) sw, (float) sh, color, 0.99f, 0.99f);
+            if (bkcolor != 0) {
+                flush_glyphs();
+                DrawBox_ttf(gx, gy, Z_ttf, (float) sw, (float) sh, bkcolor);
+            }
+
+            if (l < 128)
+                queue_glyph(l, gx, gy, (float) sw, (float) sh, color);
+            else {
+                flush_glyphs();
+                DrawTextBox_ttf(ttf_font_datas[l].text, gx, gy, Z_ttf, (float) sw, (float) sh, color, 0.99f, 0.99f);
+            }
         }
 
         posx+= cx;
     }
 
+    flush_glyphs();
     Y_ttf = (float) posy + sh;
 
     if(posx < lenx) posx = lenx;

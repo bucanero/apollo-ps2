@@ -360,7 +360,9 @@ static void SetMenu(int id)
 				else
 					snprintf(iconfile, sizeof(iconfile), "%sicon0.png", selected_entry->path);
 
-				LoadFileTexture(iconfile, icon_png_file_index);
+				// no icon if the download failed
+				if (file_exists(iconfile) == SUCCESS)
+					LoadFileTexture(iconfile, icon_png_file_index);
 				menu_textures[icon_png_file_index].width = (selected_entry->flags & SAVE_FLAG_PS1) ? 64 : 128;
 				menu_textures[icon_png_file_index].height = (selected_entry->flags & SAVE_FLAG_PS1) ? 64 : 128;
 			}

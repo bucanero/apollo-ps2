@@ -2228,6 +2228,20 @@ list_t * ReadVmc2List(const char* userPath)
 
 int get_save_details(const save_entry_t* save, char **details)
 {
+	// an online database save has no folder or icon: only its game
+	if (save->flags & SAVE_FLAG_ONLINE)
+	{
+		asprintf(details, "%s\n----- %s -----\n"
+			"%s: %s\n"
+			"%s: %s\n",
+			save->path,
+			(save->flags & SAVE_FLAG_PS1) ? _("PS1 Save") : _("PS2 Save"),
+			_("Game"), save->name,
+			_("Title ID"), save->title_id);
+
+		return 1;
+	}
+
 	if (save->flags & SAVE_FLAG_PACKED)
 	{
 		asprintf(details, "%s\n\n----- %s -----\n"

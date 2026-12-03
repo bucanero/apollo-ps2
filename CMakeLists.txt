@@ -191,7 +191,6 @@ add_executable(${PROJECT_NAME}
   ${MCIMAGE_OBJ}
   source/common.c
   source/waitsema.c
-  source/config.c
   source/dialog.c
   source/draw.c
   source/exec_cmd.c

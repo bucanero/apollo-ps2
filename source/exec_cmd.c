@@ -5,7 +5,7 @@
 #include <dirent.h>
 #include <time.h>
 #include <pthread.h>
-#include <apollo_web.h>
+#include <dbglogger_web.h>
 
 #include "saves.h"
 #include "menu.h"
@@ -15,6 +15,11 @@
 #include "mc_image.h"
 #include "mx4sio.h"
 #include "ps2icon.h"
+
+// svpng() writes the PNG to memory (SVPNG_SIZE bytes)
+#define SVPNG_OUTPUT uint8_t** png
+#define SVPNG_PUT(u) (*(*png)++ = (uint8_t)(u))
+#include "svpng.h"
 
 static char host_buf[256];
 
@@ -416,22 +421,23 @@ typedef struct
 
 static int import_packed_save(const char* path, int type, int flags, const char* name, const char* mc_path);
 
-// svpng() writes the PNG to memory (SVPNG_SIZE bytes)
-#define SVPNG_OUTPUT uint8_t** png
-#define SVPNG_PUT(u) (*(*png)++ = (uint8_t)(u))
-#include "svpng.h"
-
-// What a save downloads as (the URL's first folder), or NULL if it can't be downloaded
-static const char* web_save_kind(const save_entry_t* item)
+// The formats a save downloads as (each one is the URL's first folder), or NULL if it can't be downloaded
+static const char* const* web_save_kinds(const save_entry_t* item)
 {
+	// exportPSU() and exportPSV() read with libmc: memory card saves only
+	static const char* const ps2_mc[] = { "psu", "psv", NULL };
+	static const char* const ps1[] = { "mcs", "psv", NULL };
+	static const char* const file[] = { "file", NULL };
+
 	switch (item->type)
 	{
 	case FILE_TYPE_PS2:
-		// exportPSU() reads with libmc: memory card saves only
-		return (item->flags & SAVE_FLAG_MEMCARD) ? "psu" : "zip";
+		// a save folder on USB isn't offered: copied to and from USB loose,
+		// its files can come back broken
+		return (item->flags & SAVE_FLAG_MEMCARD) ? ps2_mc : NULL;
 
 	case FILE_TYPE_PS1:
-		return "mcs";
+		return ps1;
 
 	case FILE_TYPE_PSV:
 	case FILE_TYPE_PSU:
@@ -441,21 +447,45 @@ static const char* web_save_kind(const save_entry_t* item)
 	case FILE_TYPE_MCS:
 	case FILE_TYPE_PSX:
 	case FILE_TYPE_VMC:
-		return "file";
+		return file;
 
 	default:
 		return NULL;
 	}
 }
 
+static int web_save_has_kind(const save_entry_t* item, const char* kind)
+{
+	const char* const* kinds = web_save_kinds(item);
+
+	for (int i = 0; kinds && kinds[i]; i++)
+		if (strcmp(kinds[i], kind) == 0)
+			return 1;
+
+	return 0;
+}
+
+// The save's folder (PS2), file name on the memory card (PS1), or packed file name
+static const char* web_save_folder(const save_entry_t* item)
+{
+	if (web_save_has_kind(item, "file"))
+		return (strrchr(item->path, '/') ? strrchr(item->path, '/') + 1 : item->path);
+
+	return item->dir_name;
+}
+
 // The download's file name: letters, digits, '-', '_' and '.' only
 static void web_save_filename(const save_entry_t* item, const char* kind, char* out, size_t len)
 {
-	const char* name = item->dir_name;
+	char psv[128];
+	const char* name = web_save_folder(item);
 	size_t i;
 
-	if (strcmp(kind, "file") == 0)
-		name = (strrchr(item->path, '/') ? strrchr(item->path, '/') + 1 : item->path);
+	if (strcmp(kind, "psv") == 0)
+	{
+		get_psv_filename(psv, "", item->dir_name);
+		name = psv;
+	}
 
 	for (i = 0; name && name[i] && i < len - 5; i++)
 		out[i] = (isalnum((uint8_t) name[i]) || name[i] == '-' || name[i] == '_' || name[i] == '.') ? name[i] : '_';
@@ -464,7 +494,7 @@ static void web_save_filename(const save_entry_t* item, const char* kind, char* 
 		out[i++] = '_';
 
 	out[i] = 0;
-	if (strcmp(kind, "file") != 0)
+	if (strcmp(kind, "file") != 0 && strcmp(kind, "psv") != 0)
 		snprintf(out + i, len - i, ".%s", kind);
 }
 
@@ -648,9 +678,9 @@ done:
 
 static int web_saves_index(const web_saves_t* web, web_response_t* res)
 {
-	char *buf = NULL, *name, *id;
+	char *buf = NULL, *name, *id, *folder;
 	char fname[64];
-	const char* kind;
+	const char* const* kinds;
 	list_node_t *node;
 	save_entry_t *item;
 	size_t len = 0;
@@ -663,12 +693,12 @@ static int web_saves_index(const web_saves_t* web, web_response_t* res)
 
 	for (node = list_head(web->list); buf && (item = list_get(node)); node = list_next(node), i++)
 	{
-		if ((kind = web_save_kind(item)) == NULL)
+		if ((kinds = web_save_kinds(item)) == NULL)
 			continue;
 
-		web_save_filename(item, kind, fname, sizeof(fname));
 		name = web_html_escape(item->name);
 		id = web_html_escape(item->title_id);
+		folder = web_html_escape(web_save_folder(item));
 
 		if (web_save_has_icon(item))
 			// icons load only when asked for: one request per save is a lot for the server
@@ -677,11 +707,20 @@ static int web_saves_index(const web_saves_t* web, web_response_t* res)
 		else
 			web_printf(&buf, &len, "<tr><td></td>");
 
-		web_printf(&buf, &len, "<td>%s</td><td>%s</td><td>%s</td><td><a href=\"/%s/%d/%s\" download>%s</a></td></tr>",
-			name ? name : "", id ? id : "", fname, kind, i, fname, (strcmp(kind, "file") == 0) ? fname : strrchr(fname, '.'));
+		web_printf(&buf, &len, "<td>%s</td><td>%s</td><td>%s</td><td>", name ? name : "", id ? id : "", folder ? folder : "");
+
+		// one link per format: ".psu .PSV", or the file's own name
+		for (int k = 0; kinds[k]; k++)
+		{
+			web_save_filename(item, kinds[k], fname, sizeof(fname));
+			web_printf(&buf, &len, "%s<a href=\"/%s/%d/%s\" download>%s</a>", k ? " " : "",
+				kinds[k], i, fname, (strcmp(kinds[k], "file") == 0) ? fname : strrchr(fname, '.'));
+		}
+		web_printf(&buf, &len, "</td></tr>");
 
 		free(name);
 		free(id);
+		free(folder);
 	}
 
 	if (!buf || !web_printf(&buf, &len, "</tbody></table></body></html>"))
@@ -700,7 +739,7 @@ static int web_saves_index(const web_saves_t* web, web_response_t* res)
 // http://ps2-ip:8080/                     save list
 // http://ps2-ip:8080/psu/<n>/<name>.psu   memory card save <n> as .PSU
 // http://ps2-ip:8080/mcs/<n>/<name>.mcs   PS1 save <n> as .MCS
-// http://ps2-ip:8080/zip/<n>/<name>.zip   save folder <n> (USB) as .ZIP
+// http://ps2-ip:8080/psv/<n>/<name>.PSV   memory card save <n> or PS1 save <n> as a signed .PSV (PS3 name)
 // http://ps2-ip:8080/file/<n>/<name>      save file <n> (USB: .PSU, .PSV, .MAX, ...) as it is
 // http://ps2-ip:8080/ico/<n>/icon.png     save <n>'s icon
 // POST http://ps2-ip:8080/upload          save files to import (memory card lists only)
@@ -709,26 +748,28 @@ static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_da
 	web_saves_t* web = usr_data;
 	save_entry_t* item;
 	const char* kind;
-	char want[8], *base;
+	const char* out = WEB_EXPORT_FILE;
+	char want[8], psv[256];
 	uint8_t* data;
 	size_t size;
 	int id, ret = 0;
 
-	if (req->method == APOLLO_WEB_METHOD_POST)
+	if (req->method == WEB_METHOD_POST)
 		return (strcmp(req->resource, "/upload") == 0 && web_can_upload(web)) ? web_saves_upload(web, req, res) : 0;
 
 	if (strcmp(req->resource, "/") == 0 || strcmp(req->resource, "/index.html") == 0)
 		return web_saves_index(web, res);
 
 	if (sscanf(req->resource, "/%7[a-z]/%d/", want, &id) != 2 || id < 0 ||
-		(item = list_get_item(web->list, id)) == NULL || (kind = web_save_kind(item)) == NULL)
+		(item = list_get_item(web->list, id)) == NULL || web_save_kinds(item) == NULL)
 		return 0;
 
 	if (strcmp(want, "ico") == 0)
 		return web_save_icon(item, res);
 
-	if (strcmp(kind, want) != 0)
+	if (!web_save_has_kind(item, want))
 		return 0;
+	kind = want;
 
 	// the server sends the file itself
 	if (strcmp(kind, "file") == 0)
@@ -746,16 +787,20 @@ static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_da
 	else if (strcmp(kind, "mcs") == 0)
 		ret = exportMCS(item->path, item->dir_name, WEB_EXPORT_FILE);
 
-	else if (strcmp(kind, "zip") == 0 && (base = strdup(item->path)) != NULL)
+	else if (strcmp(kind, "psv") == 0 && item->type == FILE_TYPE_PS1)
+		ret = exportPS1psv(item->path, item->dir_name, WEB_EXPORT_FILE);
+
+	else if (strcmp(kind, "psv") == 0)
 	{
-		// "mass:/PS2/SAVEDATA/<folder>/": the zip has <folder>/ and its files
-		*strrchr(base, '/') = 0;
-		*strrchr(base, '/') = 0;
-		ret = zip_directory(base, item->path, WEB_EXPORT_FILE);
-		free(base);
+		// exportPSV() names the file itself, in the folder it's given (no
+		// rename(): the cache may be in RAM, which doesn't support it)
+		get_psv_filename(psv, APOLLO_LOCAL_CACHE, item->dir_name);
+		out = psv;
+		remove(out);
+		ret = exportPSV(item->path, APOLLO_LOCAL_CACHE);
 	}
 
-	if (ret && read_buffer(WEB_EXPORT_FILE, &data, &size) == 0)
+	if (ret && read_buffer(out, &data, &size) == 0)
 	{
 		res->data = (char*) data;
 		res->size = size;
@@ -764,7 +809,7 @@ static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_da
 	else
 		ret = 0;
 
-	remove(WEB_EXPORT_FILE);
+	remove(out);
 	pthread_mutex_unlock(&web_lock);
 
 	LOG("Web server: %s %s", req->resource, ret ? "exported" : "failed");

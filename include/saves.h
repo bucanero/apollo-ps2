@@ -291,6 +291,7 @@ int exportPSU(const char *mc_save, const char* out_path);
 int exportPSV(const char *mc_save, const char* out_path);
 int exportCBS(const char *mc_save, const char* out_path, const char* title);
 int exportMCS(const char* path, const char* fname, const char* dstName);
+int exportPS1psv(const char* path, const char* fname, const char* dstName);
 
 int vmc_delete_save(const char* path);
 
@@ -306,6 +307,7 @@ int vmc_import_cbs(const char *input);
 
 uint8_t* loadVmcIcon(const char *save, const char* icon);
 int psv_resign(const char *src_psv);
+void get_psv_filename(char* psvName, const char* path, const char* dirName);
 int vmp_resign(const char *src_vmp);
 
 int importPS1psv(const char *save, const char* mc_path, const char* fname);

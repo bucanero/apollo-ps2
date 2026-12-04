@@ -783,6 +783,38 @@ void formatMemoryCard(void)
     changedFlag = true;
 }
 
+//Export a raw PS1 save file (path + fname, as stored on a memory card) to a signed PSV
+int exportPS1psv(const char* path, const char* fname, const char* dstName)
+{
+    char srcName[256];
+    char saveName[21];
+    uint8_t* data;
+    size_t size;
+    FILE* fp;
+
+    snprintf(srcName, sizeof(srcName), "%s%s", path, fname);
+    if (read_buffer(srcName, &data, &size) < 0)
+        return false;
+
+    // the PSV header holds the 20-byte save name
+    memset(saveName, 0, sizeof(saveName));
+    strncpy(saveName, fname, sizeof(saveName) - 1);
+
+    fp = fopen(dstName, "wb");
+    if (!fp)
+    {
+        free(data);
+        return false;
+    }
+
+    setPsvHeader(saveName, size, fp);
+    fwrite(data, 1, size, fp);
+    fclose(fp);
+    free(data);
+
+    return psv_resign(dstName);
+}
+
 //Save single save to the given filename
 int saveSingleSave(const char* fileName, int slotNumber, int singleSaveType)
 {

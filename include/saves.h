@@ -226,6 +226,7 @@ typedef struct
 
 list_t * ReadUsbList(const char* userPath);
 list_t * ReadUserList(const char* userPath);
+int get_packed_save_info(const char* path, int* type, char name[64]);
 list_t * ReadOnlineList(const char* urlPath);
 list_t * ReadDatabaseList(const char* urlPath);
 list_t * ReadBackupList(const char* userPath);

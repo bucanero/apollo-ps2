@@ -22,7 +22,8 @@ jobs:
         run: |
           apk update
           apk add make cmake git
-          git clone --depth 1 https://github.com/bucanero/dbglogger
+          # dbglogger's web server (dbglogger_web.h): on the web-unified branch until it's merged
+          git clone --depth 1 --branch web-unified https://github.com/bucanero/dbglogger
           git clone --depth 1 https://github.com/bucanero/apollo-lib
           git clone --depth 1 https://github.com/bucanero/oosdk_libraries
           git clone --depth 1 https://github.com/bucanero/mini18n

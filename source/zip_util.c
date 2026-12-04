@@ -30,7 +30,7 @@ void walk_zip_directory(const char* startdir, const char* inputdir, struct zip *
 	if (strlen(inputdir) > len)
 	{
 		LOG("Adding folder '%s'", inputdir+len);
-		if (zip_add_dir(zipper, inputdir+len) < 0)
+		if (zip_dir_add(zipper, inputdir+len, 0) < 0)
 		{
 			LOG("Failed to add directory to zip: %s", inputdir);
 			return;
@@ -51,7 +51,7 @@ void walk_zip_directory(const char* startdir, const char* inputdir, struct zip *
 					continue;
 				}
 				LOG("Adding file '%s'", fullname+len);
-				zip_int64_t zidx = zip_add(zipper, &fullname[len], source);
+				zip_int64_t zidx = zip_file_add(zipper, &fullname[len], source, 0);
 				if (zidx < 0) {
 					zip_source_free(source);
 					LOG("Failed to add file to zip: %s", fullname);
@@ -182,7 +182,7 @@ int extract_zip(const char* zip_file, const char* dest_path)
 		return 0;
 	}
 
-	files = zip_get_num_files(archive);
+	files = zip_get_num_entries(archive, 0);
 
 	if (files <= 0) {
 		LOG("Empty ZIP file.");

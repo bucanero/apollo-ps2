@@ -1,18 +1,13 @@
 /*
  * MX4SIO: SD card adapter in Memory Card slot 2
  *
- * data/mx4sio_bd.irx is ps2sdk's iop/sio/mx4sio_bd at commit edf475f4
- * (2023-02-02), unchanged, built with the ps2dev image this app is built with:
- *   https://github.com/ps2dev/ps2sdk/tree/edf475f45af9b80377a62a4797936d20efca6646/iop/sio/mx4sio_bd
- * Why that version:
- *  - the mx4sio_bd.irx in that image's ps2sdk is older (2022-08), and SanDisk
- *    SD cards don't answer it; edf475f4 has the SanDisk fixes (5217db87, edf475f4)
- *  - newer versions use the 64-bit sector bdm interface (41b0d638) and newer
- *    sio2man hooks, which that image's bdm.irx and sio2man don't support
+ * The driver is ps2sdk's mx4sio_bd.irx, loaded by ps2_drivers
+ * (init_mx4sio_driver), which has the SanDisk fixes (ps2sdk 5217db87, edf475f4).
+ * ps2_drivers doesn't load it on PCSX2, which doesn't emulate the adapter.
  *
  * mx4sio_bd.irx is a BDM block device driver, like
  * usbmass_bd: the SD card is mounted by bdmfs_fatfs (loaded at start-up, with
- * the USB stack) as one more "massN:" unit. This ps2sdk's bdmfs_fatfs only
+ * the USB stack) as one more "massN:" unit. bdmfs_fatfs only
  * registers "mass" (no "mx4sio:" device), numbered in connection order, so the
  * SD card's unit is found by asking each one for its block device driver name
  * ("sdc"), or, if that query isn't answered, as the unit that showed up after
@@ -31,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-#include <loadfile.h>
+#include <ps2_mx4sio_driver.h>
 // The driver name is an ioctl2 on a fileXio handle, which posix calls can't send.
 // Only this file's own handles (opened, queried, closed here) use fileXio directly.
 #define NEWLIB_PORT_AWARE
@@ -42,9 +37,6 @@
 #include "saves.h"
 #include "common.h"
 #include "mx4sio.h"
-
-extern const uint8_t _binary_data_mx4sio_bd_irx_start;
-extern const uint8_t _binary_data_mx4sio_bd_irx_size;
 
 #define MX4SIO_DRIVER_NAME	"sdc"
 #define MX4SIO_MAX_UNITS	10
@@ -131,7 +123,7 @@ static int find_sd_unit(char* path, size_t len, int log)
 static int load_driver(void)
 {
 	char names[MX4SIO_MAX_UNITS][16];
-	int id, ret;
+	int ret;
 
 	// The driver would take over slot 2: keep a Memory Card there usable
 	if (dir_exists(MC1_PATH) == SUCCESS)
@@ -143,10 +135,10 @@ static int load_driver(void)
 	units_before = scan_units(names);
 	LOG("MX4SIO: mass units before loading the driver: 0x%x", units_before);
 
-	id = SifExecModuleBuffer((void*) &_binary_data_mx4sio_bd_irx_start, (int) &_binary_data_mx4sio_bd_irx_size, 0, NULL, &ret);
-	if (id < 0 || ret == 1)
+	// sio2man and bdm are already loaded, with the USB stack
+	if ((ret = init_mx4sio_driver(false)) != MX4SIO_INIT_STATUS_OK)
 	{
-		LOG("MX4SIO: failed to load mx4sio_bd (%d, %d)", id, ret);
+		LOG("MX4SIO: failed to load mx4sio_bd (%d)", ret);
 		return MX4SIO_FAILED;
 	}
 

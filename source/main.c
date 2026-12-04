@@ -13,6 +13,7 @@
 #include <libmc.h>
 #include <elf-loader.h>
 #include <sbv_patches.h>
+#include <ps2_cdfs_driver.h>
 #include <mini18n.h>
 #include <rom0_info.h>
 
@@ -38,10 +39,6 @@
 //Sound
 extern const uint8_t _binary_data_inside_ahx_start;
 extern const uint8_t _binary_data_inside_ahx_size;
-
-// Audio player
-extern const uint8_t _binary_data_cdfs_irx_start;
-extern const uint8_t _binary_data_cdfs_irx_size;
 
 static void *font_ttf = NULL;
 
@@ -217,9 +214,9 @@ static int initPad(void)
 
 /*
  * Picks the GS video mode, before the renderer is created (that's when SDL
- * sets it up). Apollo builds with an SDL 2.24.1 patched to read the
- * SDL_HINT_PS2_GS_* hints (patches/sdl2-2.24.1-ps2-gs-hints.patch, a backport
- * of SDL2 commit 7b28fb29bd); the stock 2.24.1 renderer always uses NTSC.
+ * sets it up). Apollo builds with an SDL 2.32.10 patched to read the
+ * SDL_HINT_PS2_GS_* hints (patches/sdl2-2.32.10-ps2.patch, a backport
+ * of SDL2 commit 7b28fb29bd); the stock 2.32.10 renderer always uses NTSC.
  *
  * The frame stays 640x448 in both modes: on PAL that's a 50 Hz picture with
  * black borders above and below, and no layout changes.
@@ -609,15 +606,7 @@ static int initInternal(void)
 	// SDL's startup loads the memcard/USB/fileXio drivers but not CDFS, which
 	// "cdfs:/" (an Apollo disc with the saves database and patches) needs.
 	// Without a disc in the drive, cdfs access just fails right away.
-	//
-	// data/cdfs.irx is ps2sdk's iop/cdvd/cdfs, built unmodified from ps2sdk
-	// commit 3aaaa88 (2026-11-09). It is used instead of the copy ps2_drivers
-	// (init_cdfs_driver) embeds in the pinned ps2dev image: that older build
-	// needs ~635 KB of IOP RAM (it crashed the IOP next to the old ahx.irx
-	// music module); this one needs ~188 KB. Rebuilding it from that source with the pinned
-	// SDK only needs the IOMAN_RETURN_VALUE / IOMAN_RETURN_VALUE_IMPL macros
-	// that newer ps2sdk headers define.
-	if (SifExecModuleBuffer((void*) &_binary_data_cdfs_irx_start, (int) &_binary_data_cdfs_irx_size, 0, NULL, &ret) < 0 || ret == 1)
+	if ((ret = init_cdfs_driver()) != CDFS_INIT_STATUS_IRX_OK)
 		LOG("Failed to load CDFS driver (%d)", ret);
 
 	return 1;
@@ -641,7 +630,11 @@ int main(int argc, char *argv[])
 	// then only gets to run (and feed the music) while the main thread sleeps:
 	// any long operation - card dumps, imports, zip extraction - silenced it.
 	// Run below it, so the audio thread preempts the main loop when it's due.
-	ChangeThreadPriority(GetThreadId(), 64);
+	// And below the network threads too (TCP/IP and NETMAN, 86-89): a busy
+	// main loop (a long save list draws slower than the vsync, so it never
+	// waits) otherwise starves them while the network is up, received frames
+	// pile up, and after a few minutes the console hangs.
+	ChangeThreadPriority(GetThreadId(), 100);
 
 	// Initialize SDL functions
 	LOG("Initializing SDL");

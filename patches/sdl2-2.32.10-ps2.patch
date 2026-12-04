@@ -1,0 +1,173 @@
+diff --git a/include/SDL_hints.h b/include/SDL_hints.h
+index 6713d01f..15911591 100644
+--- a/include/SDL_hints.h
++++ b/include/SDL_hints.h
+@@ -2038,6 +2038,19 @@ extern "C" {
+  */
+ #define SDL_HINT_PS2_DYNAMIC_VSYNC    "SDL_PS2_DYNAMIC_VSYNC"
+ 
++/**
++ * Backport of the SDL2 PS2 GS hints (SDL2 commit 7b28fb29bd), read when the
++ * PS2 renderer is created.
++ *
++ * SDL_HINT_PS2_GS_WIDTH / SDL_HINT_PS2_GS_HEIGHT: framebuffer size (default 640x448)
++ * SDL_HINT_PS2_GS_PROGRESSIVE: "1" for progressive output (default interlaced)
++ * SDL_HINT_PS2_GS_MODE: "NTSC" or "PAL" (default: the console's region, as gsKit detects it)
++ */
++#define SDL_HINT_PS2_GS_WIDTH    "SDL_PS2_GS_WIDTH"
++#define SDL_HINT_PS2_GS_HEIGHT    "SDL_PS2_GS_HEIGHT"
++#define SDL_HINT_PS2_GS_PROGRESSIVE    "SDL_PS2_GS_PROGRESSIVE"
++#define SDL_HINT_PS2_GS_MODE    "SDL_PS2_GS_MODE"
++
+ /**
+  * A variable to control whether the return key on the soft keyboard should
+  * hide the soft keyboard on Android and iOS.
+diff --git a/src/render/ps2/SDL_render_ps2.c b/src/render/ps2/SDL_render_ps2.c
+index e8ef2e92..ec7dd1a6 100644
+--- a/src/render/ps2/SDL_render_ps2.c
++++ b/src/render/ps2/SDL_render_ps2.c
+@@ -222,10 +222,11 @@ static int PS2_QueueDrawPoints(SDL_Renderer *renderer, SDL_RenderCommand *cmd, c
+ 
+     cmd->data.draw.count = count;
+ 
+-    colorR = cmd->data.draw.r;
+-    colorG = cmd->data.draw.g;
+-    colorB = cmd->data.draw.b;
+-    colorA = cmd->data.draw.a;
++    /* Apollo: colours halved as in SDL 2.24 (reverts SDL commit faa8fc29) */
++    colorR = cmd->data.draw.r >> 1;
++    colorG = cmd->data.draw.g >> 1;
++    colorB = cmd->data.draw.b >> 1;
++    colorA = cmd->data.draw.a >> 1;
+     rgbaq = color_to_RGBAQ(colorR, colorG, colorB, colorA, 0.0f);
+ 
+     for (i = 0; i < count; i++, vertices++, points++) {
+@@ -275,7 +276,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+             uv_ = (float *)((char *)uv + j * uv_stride);
+ 
+             vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
+-            vertices->rgbaq = color_to_RGBAQ(col_.r, col_.g, col_.b, col_.a, 0);
++            vertices->rgbaq = color_to_RGBAQ(col_.r >> 1, col_.g >> 1, col_.b >> 1, col_.a >> 1, 0);
+             vertices->uv = vertex_to_UV(ps2_tex, uv_[0] * ps2_tex->Width, uv_[1] * ps2_tex->Height);
+ 
+             vertices++;
+@@ -306,7 +307,7 @@ static int PS2_QueueGeometry(SDL_Renderer *renderer, SDL_RenderCommand *cmd, SDL
+             col_ = *(SDL_Color *)((char *)color + j * color_stride);
+ 
+             vertices->xyz2 = vertex_to_XYZ2(data->gsGlobal, xy_[0] * scale_x, xy_[1] * scale_y, 0);
+-            vertices->rgbaq = color_to_RGBAQ(col_.r, col_.g, col_.b, col_.a, 0.0f);
++            vertices->rgbaq = color_to_RGBAQ(col_.r >> 1, col_.g >> 1, col_.b >> 1, col_.a >> 1, 0.0f);
+ 
+             vertices++;
+         }
+@@ -345,10 +346,10 @@ static int PS2_RenderSetDrawColor(SDL_Renderer *renderer, SDL_RenderCommand *cmd
+ 
+     PS2_RenderData *data = (PS2_RenderData *)renderer->driverdata;
+ 
+-    colorR = (cmd->data.color.r);
+-    colorG = (cmd->data.color.g);
+-    colorB = (cmd->data.color.b);
+-    colorA = (cmd->data.color.a);
++    colorR = (cmd->data.color.r) >> 1;
++    colorG = (cmd->data.color.g) >> 1;
++    colorB = (cmd->data.color.b) >> 1;
++    colorA = (cmd->data.color.a) >> 1;
+     data->drawColor = GS_SETREG_RGBAQ(colorR, colorG, colorB, colorA, 0x00);
+     return 0;
+ }
+@@ -360,10 +361,10 @@ static int PS2_RenderClear(SDL_Renderer *renderer, SDL_RenderCommand *cmd)
+ 
+     PS2_RenderData *data = (PS2_RenderData *)renderer->driverdata;
+ 
+-    colorR = (cmd->data.color.r);
+-    colorG = (cmd->data.color.g);
+-    colorB = (cmd->data.color.b);
+-    colorA = (cmd->data.color.a);
++    colorR = (cmd->data.color.r) >> 1;
++    colorG = (cmd->data.color.g) >> 1;
++    colorB = (cmd->data.color.b) >> 1;
++    colorA = (cmd->data.color.a) >> 1;
+ 
+     /* Clear the screen, so let's put default viewport */
+     gsKit_set_scissor(data->gsGlobal, GS_SCISSOR_RESET);
+@@ -535,19 +536,23 @@ static int PS2_RenderPresent(SDL_Renderer *renderer)
+     PS2_RenderData *data = (PS2_RenderData *)renderer->driverdata;
+ 
+     if (data->gsGlobal->DoubleBuffering == GS_SETTING_OFF) {
+-        if (data->vsync == 2) { // Dynamic
++        /* Apollo: wait for vsync sleeping on the vsync interrupt's semaphore,
++           as SDL 2.24 did. gsKit_vsync_wait() spins on the GS register, so
++           threads of the same or lower priority (another render thread,
++           the lwIP stack) never get to run. */
++        if (data->vsync) {
+             gsKit_sync(data->gsGlobal);
+-        } else if (data->vsync == 1) {
+-            gsKit_vsync_wait();
+         }
+         gsKit_queue_exec(data->gsGlobal);
+     } else {
+         gsKit_queue_exec(data->gsGlobal);
+         gsKit_finish();
+-        if (data->vsync == 2) { // Dynamic
++        /* Apollo: wait for vsync sleeping on the vsync interrupt's semaphore,
++           as SDL 2.24 did. gsKit_vsync_wait() spins on the GS register, so
++           threads of the same or lower priority (another render thread,
++           the lwIP stack) never get to run. */
++        if (data->vsync) {
+             gsKit_sync(data->gsGlobal);
+-        } else if (data->vsync == 1) {
+-            gsKit_vsync_wait();
+         }
+         gsKit_flip(data->gsGlobal);
+     }
+@@ -624,8 +629,48 @@ static int PS2_CreateRenderer(SDL_Renderer *renderer, SDL_Window *window, Uint32
+ 
+     gsGlobal = gsKit_init_global_custom(RENDER_QUEUE_OS_POOLSIZE, RENDER_QUEUE_PER_POOLSIZE);
+ 
+-    gsGlobal->Mode = GS_MODE_NTSC;
+-    gsGlobal->Height = 448;
++    /* Backport of SDL2 commit 7b28fb29bd (PS2 GS mode hints) for Apollo:
++       without SDL_HINT_PS2_GS_MODE, keep the mode gsKit detected from the
++       console's BIOS region instead of forcing NTSC */
++    {
++        const char *hint;
++
++        // GS interlaced/progressive
++        if (SDL_GetHintBoolean(SDL_HINT_PS2_GS_PROGRESSIVE, SDL_FALSE)) {
++            gsGlobal->Interlace = GS_NONINTERLACED;
++        } else {
++            gsGlobal->Interlace = GS_INTERLACED;
++        }
++
++        // GS width/height
++        gsGlobal->Width = 0;
++        gsGlobal->Height = 0;
++        hint = SDL_GetHint(SDL_HINT_PS2_GS_WIDTH);
++        if (hint) {
++            gsGlobal->Width = SDL_atoi(hint);
++        }
++        hint = SDL_GetHint(SDL_HINT_PS2_GS_HEIGHT);
++        if (hint) {
++            gsGlobal->Height = SDL_atoi(hint);
++        }
++        if (gsGlobal->Width <= 0) {
++            gsGlobal->Width = 640;
++        }
++        if (gsGlobal->Height <= 0) {
++            gsGlobal->Height = 448;
++        }
++
++        // GS region
++        hint = SDL_GetHint(SDL_HINT_PS2_GS_MODE);
++        if (hint) {
++            if (SDL_strcasecmp(hint, "NTSC") == 0) {
++                gsGlobal->Mode = GS_MODE_NTSC;
++            }
++            if (SDL_strcasecmp(hint, "PAL") == 0) {
++                gsGlobal->Mode = GS_MODE_PAL;
++            }
++        }
++    }
+ 
+     gsGlobal->PSM = GS_PSM_CT24;
+     gsGlobal->PSMZ = GS_PSMZ_16S;

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.5)
 
 if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   if(NOT DEFINED ENV{PS2DEV})
@@ -6,7 +6,7 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
   endif()
 endif()
 
-project(apollo-ps2.elf)
+project(apollo-ps2.elf C ASM)
 
 find_package(SDL2 REQUIRED)
 find_package(CURL REQUIRED)
@@ -20,10 +20,8 @@ endif()
 set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=gnu11")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s")
-# Every gettimeofday() caller (libcurl's timeouts) gets the fixed one in source/ps2_compat.c
-set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=gettimeofday")
-# lwIP socket calls set errno (see source/ps2_compat.c)
-set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=lwip_connect,--wrap=lwip_recv,--wrap=lwip_recvfrom,--wrap=lwip_send,--wrap=lwip_sendto")
+# Race-free timed semaphore waits for lwIP, SDL and pthreads (see source/waitsema.c)
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=WaitSemaEx")
 # Cache files in RAM when there's no USB storage (see source/ramcache.c)
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=fopen,--wrap=stat,--wrap=remove,--wrap=unlink,--wrap=chmod,--wrap=mkdir,--wrap=open,--wrap=read,--wrap=lseek,--wrap=close")
 
@@ -36,64 +34,55 @@ link_directories(
   libs
 )
 
-# From vita shell CMakeLists - credits TheFlow
-FUNCTION(ADD_RESOURCES out_var)
-    SET(result)
-    FOREACH(in_f ${ARGN})
-        SET(out_f "${CMAKE_CURRENT_BINARY_DIR}/${in_f}.o")
-        GET_FILENAME_COMPONENT(out_dir ${out_f} DIRECTORY)
-        ADD_CUSTOM_COMMAND(OUTPUT ${out_f}
-                COMMAND ${CMAKE_COMMAND} -E make_directory ${out_dir}
-                COMMAND ${CMAKE_LINKER} -r -b binary -o ${out_f} ${in_f}
-                # ld -b binary gives no alignment guarantee, but embedded IRX
-                # modules are DMA'd to the IOP (SifExecModuleBuffer) and fail to
-                # load (or load garbage) from a misaligned address
-                COMMAND ${CMAKE_OBJCOPY} --set-section-alignment .data=64 ${out_f}
-                DEPENDS ${in_f}
-                WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-                COMMENT "Building resource ${out_f}"
-                VERBATIM
-                )
-        LIST(APPEND result ${out_f})
-    ENDFOREACH()
-    SET(${out_var} "${result}" PARENT_SCOPE)
-ENDFUNCTION()
+# Embeds a file in the ELF as _binary_<sym>_start / _binary_<sym>_size (the
+# names "ld -b binary" gives). It's assembled with .incbin, so the object gets
+# the toolchain's ABI flags; and 64-byte aligned, since embedded IRX modules are
+# DMA'd to the IOP (SifExecModuleBuffer) and don't load from a misaligned address.
+function(embed_binary out_var file sym)
+  set(asm ${CMAKE_CURRENT_BINARY_DIR}/embed/${sym}.S)
+  file(WRITE ${asm}
+    "\t.section .rodata\n"
+    "\t.balign 64\n"
+    "\t.global _binary_${sym}_start\n"
+    "\t.global _binary_${sym}_end\n"
+    "\t.global _binary_${sym}_size\n"
+    "_binary_${sym}_start:\n"
+    "\t.incbin \"${file}\"\n"
+    "_binary_${sym}_end:\n"
+    "\t.set _binary_${sym}_size, _binary_${sym}_end - _binary_${sym}_start\n")
+  # rebuilt when the file changes (or is generated first, for custom command outputs)
+  set_source_files_properties(${asm} PROPERTIES OBJECT_DEPENDS ${file})
+  set(${out_var} ${asm} PARENT_SCOPE)
+endfunction()
+
+# data/<name>.<ext> as _binary_data_<name>_<ext>_*
+function(add_resources out_var)
+  set(result)
+  foreach(in_f ${ARGN})
+    string(MAKE_C_IDENTIFIER "${in_f}" sym)
+    embed_binary(obj ${CMAKE_SOURCE_DIR}/${in_f} ${sym})
+    list(APPEND result ${obj})
+  endforeach()
+  set(${out_var} "${result}" PARENT_SCOPE)
+endfunction()
 
 file(GLOB res_files RELATIVE
   ${CMAKE_SOURCE_DIR}
   data/*.png
-  data/*.irx
   data/*.ahx
 )
 add_resources(apollo_res ${res_files})
 
 # IOP module for raw memory card access (full card dump/restore), built from source
 set(MCIMAGE_DIR ${CMAKE_SOURCE_DIR}/iop/mcimage)
-add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/mcimage_irx.o
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/mcimage.irx
   COMMAND make -C ${MCIMAGE_DIR} IOP_OBJS_DIR=${CMAKE_CURRENT_BINARY_DIR}/mcimage/ IOP_BIN=${CMAKE_CURRENT_BINARY_DIR}/mcimage.irx
-  COMMAND ${CMAKE_LINKER} -r -b binary -o mcimage_irx.o mcimage.irx
-  COMMAND ${CMAKE_OBJCOPY} --set-section-alignment .data=64 mcimage_irx.o
   DEPENDS ${MCIMAGE_DIR}/mcimage.c ${MCIMAGE_DIR}/imports.lst ${MCIMAGE_DIR}/irx_imports.h ${MCIMAGE_DIR}/Makefile include/mcimage_rpc.h
   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
   COMMENT "Building IOP module mcimage.irx"
   VERBATIM
 )
-
-# Network IOP modules (DEV9, NETMAN, SMAP), embedded from the ps2sdk build.
-# They're linked from the build folder so the symbols are _binary_<name>_irx_*
-set(NET_IRX_OBJS)
-foreach(irx ps2dev9 netman smap)
-  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${irx}_irx.o
-    COMMAND ${CMAKE_COMMAND} -E copy $ENV{PS2SDK}/iop/irx/${irx}.irx ${irx}.irx
-    COMMAND ${CMAKE_LINKER} -r -b binary -o ${irx}_irx.o ${irx}.irx
-    COMMAND ${CMAKE_OBJCOPY} --set-section-alignment .data=64 ${irx}_irx.o
-    DEPENDS $ENV{PS2SDK}/iop/irx/${irx}.irx
-    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
-    COMMENT "Embedding IOP module ${irx}.irx"
-    VERBATIM
-  )
-  list(APPEND NET_IRX_OBJS ${CMAKE_CURRENT_BINARY_DIR}/${irx}_irx.o)
-endforeach()
+embed_binary(MCIMAGE_OBJ ${CMAKE_CURRENT_BINARY_DIR}/mcimage.irx mcimage_irx)
 
 # Optional: PS1 + PS2 save patches embedded in the ELF, used when a patch isn't
 # in APOLLO/DATA/ (USB) or on an Apollo disc. Point APOLLO_PATCHES_DIR at an
@@ -158,20 +147,18 @@ if(APOLLO_PATCHES_DIR)
   message(STATUS "Embedding ${n_py} Python modules: ${py_names}")
 
   set(PATCHES_STAGE ${CMAKE_CURRENT_BINARY_DIR}/patches)
-  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/patches_zip.o
+  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/patches.zip
     COMMAND ${CMAKE_COMMAND} -E remove_directory ${PATCHES_STAGE}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${PATCHES_STAGE}/python
     COMMAND ${CMAKE_COMMAND} -E copy ${patch_files} ${PATCHES_STAGE}
     COMMAND ${CMAKE_COMMAND} -E copy ${py_files} ${PATCHES_STAGE}/python
     COMMAND ${CMAKE_COMMAND} -E chdir ${PATCHES_STAGE} ${CMAKE_COMMAND} -E tar cf ${CMAKE_CURRENT_BINARY_DIR}/patches.zip --format=zip ${patch_names} ${py_zip_names}
-    COMMAND ${CMAKE_LINKER} -r -b binary -o patches_zip.o patches.zip
-    COMMAND ${CMAKE_OBJCOPY} --set-section-alignment .data=64 patches_zip.o
     DEPENDS ${patch_files} ${py_files}
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     COMMENT "Embedding save patches (patches.zip)"
     VERBATIM
   )
-  set(PATCHES_OBJ ${CMAKE_CURRENT_BINARY_DIR}/patches_zip.o)
+  embed_binary(PATCHES_OBJ ${CMAKE_CURRENT_BINARY_DIR}/patches.zip patches_zip)
   add_definitions(-DAPOLLO_EMBEDDED_PATCHES)
 endif()
 
@@ -185,33 +172,30 @@ set(strip_cmds)
 foreach(f ${lang_files})
   list(APPEND strip_cmds COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_SOURCE_DIR}/data/langs/${f} -DOUT=${LANGS_STAGE}/${f} -P ${CMAKE_SOURCE_DIR}/tools/strip_po.cmake)
 endforeach()
-add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/langs_zip.o
+add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/langs.zip
   COMMAND ${CMAKE_COMMAND} -E remove_directory ${LANGS_STAGE}
   COMMAND ${CMAKE_COMMAND} -E make_directory ${LANGS_STAGE}
   ${strip_cmds}
   COMMAND ${CMAKE_COMMAND} -E chdir ${LANGS_STAGE} ${CMAKE_COMMAND} -E tar cf ${CMAKE_CURRENT_BINARY_DIR}/langs.zip --format=zip ${lang_files}
-  COMMAND ${CMAKE_LINKER} -r -b binary -o langs_zip.o langs.zip
-  COMMAND ${CMAKE_OBJCOPY} --set-section-alignment .data=64 langs_zip.o
   DEPENDS ${lang_paths} ${CMAKE_SOURCE_DIR}/tools/strip_po.cmake
   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
   COMMENT "Embedding translations (langs.zip)"
   VERBATIM
 )
+embed_binary(LANGS_OBJ ${CMAKE_CURRENT_BINARY_DIR}/langs.zip langs_zip)
 
 add_executable(${PROJECT_NAME}
   ${PATCHES_OBJ}
-  ${CMAKE_CURRENT_BINARY_DIR}/langs_zip.o
+  ${LANGS_OBJ}
   ${apollo_res}
-  ${NET_IRX_OBJS}
-  ${CMAKE_CURRENT_BINARY_DIR}/mcimage_irx.o
+  ${MCIMAGE_OBJ}
   source/common.c
-  source/config.c
+  source/waitsema.c
   source/dialog.c
   source/draw.c
   source/exec_cmd.c
   source/http.c
   source/ramcache.c
-  source/ps2_compat.c
   source/libfont.c
   source/lzari.c
   source/main.c

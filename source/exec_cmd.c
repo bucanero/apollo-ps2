@@ -504,32 +504,6 @@ static int web_save_has_icon(const save_entry_t* item)
 	return (item->type == FILE_TYPE_PS1) || (item->type == FILE_TYPE_PS2 && item->icon && item->icon[0]);
 }
 
-// A PS1 save's first icon frame, from its "SC" header: 16 colours (15-bit, at
-// 0x60) and 16x16 4-bit pixels (at 0x80). Black without the STP bit is
-// transparent, as in ps1card.c.
-static uint8_t* ps1_header_icon(const uint8_t* hdr)
-{
-	uint8_t pal[16][4], *rgba;
-
-	if (hdr[0] != 'S' || hdr[1] != 'C' || (rgba = malloc(16 * 16 * 4)) == NULL)
-		return NULL;
-
-	for (int i = 0; i < 16; i++)
-	{
-		const uint8_t* c = hdr + 0x60 + i * 2;
-
-		pal[i][0] = (c[0] & 0x1F) << 3;
-		pal[i][1] = ((c[1] & 0x03) << 6) | ((c[0] & 0xE0) >> 2);
-		pal[i][2] = (c[1] & 0x7C) << 1;
-		pal[i][3] = (pal[i][0] | pal[i][1] | pal[i][2] | (c[1] & 0x80)) ? 0xFF : 0;
-	}
-
-	for (int i = 0; i < 16 * 16; i++)
-		memcpy(rgba + i * 4, pal[(hdr[0x80 + i / 2] >> ((i & 1) * 4)) & 0x0F], 4);
-
-	return rgba;
-}
-
 // The save's icon as a PNG: PS2 saves get the 3D model rendered like in the
 // save list, PS1 saves their 16x16 icon
 static int web_save_icon(const save_entry_t* item, web_response_t* res)
@@ -571,7 +545,7 @@ static int web_save_icon(const save_entry_t* item, web_response_t* res)
 	}
 	else
 	{
-		rgba = ps1_header_icon(hdr);
+		rgba = decodeIconRGBA(hdr, 0);
 		size = 16;
 	}
 

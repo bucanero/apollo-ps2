@@ -76,6 +76,9 @@ int saveSingleSave(const char* fileName, int slotNumber, int singleSaveType);
 //Get icon data as bytes
 uint8_t* getIconRGBA(int slotNumber, int frame);
 
+//Get an icon frame as RGBA from a save's own data (its first block, "SC" header)
+uint8_t* decodeIconRGBA(const uint8_t* saveData, int frame);
+
 //Set icon data to saveData
 void setIconBytes(int slotNumber, uint8_t* iconBytes);
 

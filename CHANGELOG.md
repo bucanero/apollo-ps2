@@ -10,7 +10,6 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
   - Memory Card saves: "Start local Web Server" in Bulk Save Management lists the saves in a browser, with their icons, to download as `.PSU` (PS2), `.MCS` (PS1) or a signed `.PSV` (both), and imports `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.SPS`/`.MCS`/`.PSX` files uploaded from the browser
   - USB saves: the same, with `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.MCS`/`.PSX`/`.VMC` files as they are
   - Network Tools: "Local Web Server (full system access)" browses and downloads files from `mc0:`, `mc1:`, `mass:` and the MX4SIO SD card
-  - Uses dbglogger's new web server (`dbglogger_web.h`)
 
 ## [v1.5.0](https://github.com/bucanero/apollo-ps2/releases/tag/v1.5.0) - 2026-11-28
 

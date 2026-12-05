@@ -183,8 +183,13 @@ int LoadRawIconTexture(int w, int h, uint8_t* icon)
 	if (menu_textures[icon_png_file_index].texture)
 		SDL_DestroyTexture(menu_textures[icon_png_file_index].texture);
 
+	// no icon: the next load mustn't destroy the freed texture again
+	menu_textures[icon_png_file_index].texture = NULL;
 	if (!icon)
+	{
+		menu_textures[icon_png_file_index].size = 0;
 		return 0;
+	}
 
 	rawImageTexture(&raw, &menu_textures[icon_png_file_index]);
 	menu_textures[icon_png_file_index].size = 1;

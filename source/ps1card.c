@@ -272,48 +272,92 @@ static void loadRegion(void)
     }
 }
 
+// A save's number of icon frames, from the type byte of its "SC" header
+static int iconFrameCount(const uint8_t* saveData)
+{
+    switch (saveData[2])
+    {
+        case 0x11:      //1 frame
+            return 1;
+
+        case 0x12:      //2 frames
+            return 2;
+
+        case 0x13:      //3 frames
+            return 3;
+
+        default:        //No frames (save data is probably clean)
+            return 0;
+    }
+}
+
+// The icon palette at 0x60: 16 colors, 15-bit BGR. Black without the STP bit
+// (0x8000) is transparent.
+static void decodePalette(const uint8_t* saveData, uint32_t palette[16])
+{
+    int redChannel, greenChannel, blueChannel, blackFlag;
+
+    for (int i = 0; i < 16; i++)
+    {
+        const uint8_t* c = saveData + 0x60 + i * 2;
+
+        redChannel = (c[0] & 0x1F) << 3;
+        greenChannel = ((c[1] & 0x3) << 6) | ((c[0] & 0xE0) >> 2);
+        blueChannel = ((c[1] & 0x7C) << 1);
+        blackFlag = (c[1] & 0x80);
+
+        if ((redChannel | greenChannel | blueChannel | blackFlag) == 0)
+            palette[i] = 0x00000000;
+        else
+            palette[i] = redChannel | (greenChannel << 8) | (blueChannel << 16) | 0xFF000000;
+    }
+}
+
+// Icon frame `frame` (at 0x80 + 128 * frame): 16x16 4-bit palette indexes
+static void decodeIconFrame(const uint8_t* saveData, int frame, uint8_t pixels[256])
+{
+    const uint8_t* p = saveData + 128 * (1 + frame);
+
+    for (int i = 0; i < 256; i += 2, p++)
+    {
+        pixels[i] = *p & 0xF;
+        pixels[i + 1] = *p >> 4;
+    }
+}
+
+//Get an icon frame as RGBA from a save's own data (its first block, "SC" header)
+uint8_t* decodeIconRGBA(const uint8_t* saveData, int frame)
+{
+    uint32_t palette[16];
+    uint32_t* iconBytes;
+    uint8_t pixels[256];
+
+    if (frame >= iconFrameCount(saveData))
+        return NULL;
+
+    iconBytes = malloc(16 * 16 * sizeof(uint32_t));
+    if (!iconBytes)
+        return NULL;
+
+    decodePalette(saveData, palette);
+    decodeIconFrame(saveData, frame, pixels);
+    for (int i = 0; i < 256; i++)
+        iconBytes[i] = palette[pixels[i]];
+
+    return (uint8_t*) iconBytes;
+}
+
 //Load palette
 static void loadPalette(void)
 {
-    int redChannel = 0;
-    int greenChannel = 0;
-    int blueChannel = 0;
-    int colorCounter = 0;
-    int blackFlag = 0;
-
     //Cycle through each slot on the Memory Card
     for (int slotNumber = 0; slotNumber < PS1CARD_MAX_SLOTS; slotNumber++)
-    {
-        //Clear existing data
-        memset(ps1saves[slotNumber].iconPalette, 0, sizeof(uint32_t)*16);
-
-        //Reset color counter
-        colorCounter = 0;
-
-        //Fetch two bytes at a time
-        for (int byteCount = 0; byteCount < 32; byteCount += 2)
-        {
-            redChannel = (ps1saves[slotNumber].saveData[byteCount + 96] & 0x1F) << 3;
-            greenChannel = ((ps1saves[slotNumber].saveData[byteCount + 97] & 0x3) << 6) | ((ps1saves[slotNumber].saveData[byteCount + 96] & 0xE0) >> 2);
-            blueChannel = ((ps1saves[slotNumber].saveData[byteCount + 97] & 0x7C) << 1);
-            blackFlag = (ps1saves[slotNumber].saveData[byteCount + 97] & 0x80);
-            
-            //Get the color value
-            if ((redChannel | greenChannel | blueChannel | blackFlag) == 0)
-                ps1saves[slotNumber].iconPalette[colorCounter] = 0x00000000;
-            else
-                ps1saves[slotNumber].iconPalette[colorCounter] = redChannel | (greenChannel << 8) | (blueChannel << 16) | 0xFF000000;
-
-            colorCounter++;
-        }
-    }
+        decodePalette(ps1saves[slotNumber].saveData, ps1saves[slotNumber].iconPalette);
 }
 
 //Load the icons
 static void loadIcons(void)
 {
-    int byteCount = 0;
-
     //Cycle through each slot
     for (int slotNumber = 0; slotNumber < PS1CARD_MAX_SLOTS; slotNumber++)
     {
@@ -322,19 +366,7 @@ static void loadIcons(void)
 
         //Each save has 3 icons (some are data but those will not be shown)
         for (int iconNumber = 0; iconNumber < ps1saves[slotNumber].iconFrames; iconNumber++)
-        {
-            byteCount = 128 * (1 + iconNumber);
-
-            for (int y = 0; y < 16; y++)
-            {
-                for (int x = 0; x < 16; x += 2)
-                {
-                    ps1saves[slotNumber].iconData[iconNumber][y * 16 + x] = ps1saves[slotNumber].saveData[byteCount] & 0xF;
-                    ps1saves[slotNumber].iconData[iconNumber][y * 16 + x + 1] = ps1saves[slotNumber].saveData[byteCount] >> 4;
-                    byteCount++;
-                }
-            }
-        }
+            decodeIconFrame(ps1saves[slotNumber].saveData, iconNumber, ps1saves[slotNumber].iconData[iconNumber]);
     }
 }
 
@@ -343,26 +375,7 @@ static void loadIconFrames(void)
 {
     //Cycle through each slot
     for (int slotNumber = 0; slotNumber < PS1CARD_MAX_SLOTS; slotNumber++)
-    {
-        switch(ps1saves[slotNumber].saveData[2])
-        {
-            case 0x11:      //1 frame
-                ps1saves[slotNumber].iconFrames = 1;
-                break;
-
-            case 0x12:      //2 frames
-                ps1saves[slotNumber].iconFrames = 2;
-                break;
-
-            case 0x13:      //3 frames
-                ps1saves[slotNumber].iconFrames = 3;
-                break;
-
-            default:        //No frames (save data is probably clean)
-                ps1saves[slotNumber].iconFrames = 0;
-                break;
-        }
-    }
+        ps1saves[slotNumber].iconFrames = iconFrameCount(ps1saves[slotNumber].saveData);
 }
 
 //Recreate VGS header
@@ -781,6 +794,38 @@ void formatMemoryCard(void)
 
     //Set changedFlag to edited
     changedFlag = true;
+}
+
+//Export a raw PS1 save file (path + fname, as stored on a memory card) to a signed PSV
+int exportPS1psv(const char* path, const char* fname, const char* dstName)
+{
+    char srcName[256];
+    char saveName[21];
+    uint8_t* data;
+    size_t size;
+    FILE* fp;
+
+    snprintf(srcName, sizeof(srcName), "%s%s", path, fname);
+    if (read_buffer(srcName, &data, &size) < 0)
+        return false;
+
+    // the PSV header holds the 20-byte save name
+    memset(saveName, 0, sizeof(saveName));
+    strncpy(saveName, fname, sizeof(saveName) - 1);
+
+    fp = fopen(dstName, "wb");
+    if (!fp)
+    {
+        free(data);
+        return false;
+    }
+
+    setPsvHeader(saveName, size, fp);
+    fwrite(data, 1, size, fp);
+    fclose(fp);
+    free(data);
+
+    return psv_resign(dstName);
 }
 
 //Save single save to the given filename

@@ -934,3 +934,23 @@ msgstr "Fehler! Log-Datei kann nicht erstellt werden:"
 #: settings.c:321
 msgid "Debug Logging Enabled!"
 msgstr "Debug-Protokollierung aktiviert!"
+
+#: saves.c:1266
+msgid "Local Web Server (full system access)"
+msgstr "Lokaler Webserver (voller Systemzugriff)"
+
+#: saves.c:1817 saves.c:1880
+msgid "Start local Web Server"
+msgstr "Lokalen Webserver starten"
+
+#: exec_cmd.c:631
+msgid "Web Server on:"
+msgstr "Webserver auf:"
+
+#: exec_cmd.c:631
+msgid "Press OK to stop the Server."
+msgstr "OK drücken, um den Server zu stoppen."
+
+#: exec_cmd.c:621 exec_cmd.c:635
+msgid "Error starting Web Server!"
+msgstr "Fehler beim Starten des Webservers!"

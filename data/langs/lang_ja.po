@@ -934,3 +934,23 @@ msgstr "エラー!ログファイルを作成できません:"
 #: settings.c:321
 msgid "Debug Logging Enabled!"
 msgstr "デバッグログ有効!"
+
+#: saves.c:1266
+msgid "Local Web Server (full system access)"
+msgstr "ローカルWebサーバー (フルシステムアクセス)"
+
+#: saves.c:1817 saves.c:1880
+msgid "Start local Web Server"
+msgstr "ローカルWebサーバーを起動"
+
+#: exec_cmd.c:631
+msgid "Web Server on:"
+msgstr "Webサーバーが稼働中:"
+
+#: exec_cmd.c:631
+msgid "Press OK to stop the Server."
+msgstr "サーバーを停止するには、OKを押してください。"
+
+#: exec_cmd.c:621 exec_cmd.c:635
+msgid "Error starting Web Server!"
+msgstr "Webサーバーの起動中にエラーが発生しました!"

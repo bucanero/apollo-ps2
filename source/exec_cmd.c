@@ -1,8 +1,10 @@
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
+#include <stdarg.h>
 #include <dirent.h>
 #include <time.h>
-#include <polarssl/md5.h>
+#include <pthread.h>
 
 #include "saves.h"
 #include "menu.h"
@@ -11,6 +13,13 @@
 #include "ps1card.h"
 #include "mc_image.h"
 #include "mx4sio.h"
+#include "ps2icon.h"
+#include "web.h"
+
+// svpng() writes the PNG to memory (SVPNG_SIZE bytes)
+#define SVPNG_OUTPUT uint8_t** png
+#define SVPNG_PUT(u) (*(*png)++ = (uint8_t)(u))
+#include "svpng.h"
 
 static char host_buf[256];
 
@@ -373,216 +382,442 @@ static void extractArchive(const char* file_path)
 		show_message(_("Error: %s couldn't be extracted"), file_path);
 }
 
-/*
-static int webReqHandler(dWebRequest_t* req, dWebResponse_t* res, void* list)
+// ---------------------------------------------------------------------------
+// Web server
+// ---------------------------------------------------------------------------
+// The server answers requests from two threads: memory card reads (libmc) and
+// the export file are used by one request at a time
+static pthread_mutex_t web_lock;
+
+// The formats a save downloads as (each one is the URL's first folder), or NULL if it can't be downloaded
+static const char* const* web_save_kinds(const save_entry_t* item)
 {
-	list_node_t *node;
-	save_entry_t *item;
+	// exportPSU() and exportPSV() read with libmc: memory card saves only
+	static const char* const ps2_mc[] = { "psu", "psv", NULL };
+	static const char* const ps1[] = { "mcs", "psv", NULL };
+	static const char* const file[] = { "file", NULL };
 
-	// http://ps3-ip:8080/
-	if (strcmp(req->resource, "/") == 0)
+	switch (item->type)
 	{
-		uint64_t hash[2];
-		md5_context ctx;
+	case FILE_TYPE_PS2:
+		// a save folder on USB isn't offered: copied to and from USB loose,
+		// its files can come back broken
+		return (item->flags & SAVE_FLAG_MEMCARD) ? ps2_mc : NULL;
 
-		md5_starts(&ctx);
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node))
-			md5_update(&ctx, (uint8_t*) item->name, strlen(item->name));
+	case FILE_TYPE_PS1:
+		return ps1;
 
-		md5_finish(&ctx, (uint8_t*) hash);
-		asprintf(&res->data, APOLLO_LOCAL_CACHE "web%016llx%016llx.html", hash[0], hash[1]);
+	case FILE_TYPE_PSV:
+	case FILE_TYPE_PSU:
+	case FILE_TYPE_MAX:
+	case FILE_TYPE_CBS:
+	case FILE_TYPE_XPS:
+	case FILE_TYPE_MCS:
+	case FILE_TYPE_PSX:
+	case FILE_TYPE_VMC:
+		return file;
 
-		if (file_exists(res->data) == SUCCESS)
+	default:
+		return NULL;
+	}
+}
+
+static int web_save_has_kind(const save_entry_t* item, const char* kind)
+{
+	const char* const* kinds = web_save_kinds(item);
+
+	for (int i = 0; kinds && kinds[i]; i++)
+		if (strcmp(kinds[i], kind) == 0)
 			return 1;
-
-		FILE* f = fopen(res->data, "w");
-		if (!f)
-			return 0;
-
-		fprintf(f, "<html><head><meta charset=\"UTF-8\"><style>h1, h2 { font-family: arial; } img { display: none; } table { border-collapse: collapse; margin: 25px 0; font-size: 0.9em; font-family: sans-serif; min-width: 400px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.15); } table thead tr { background-color: #009879; color: #ffffff; text-align: left; } table th, td { padding: 12px 15px; } table tbody tr { border-bottom: 1px solid #dddddd; } table tbody tr:nth-of-type(even) { background-color: #f3f3f3; } table tbody tr:last-of-type { border-bottom: 2px solid #009879; }</style>");
-		fprintf(f, "<script language=\"javascript\">function show(sid,src){var im=document.getElementById('img'+sid);im.src=src;im.style.display='block';document.getElementById('btn'+sid).style.display='none';}</script>");
-		fprintf(f, "<title>Apollo Save Tool</title></head><body><h1>.:: Apollo Save Tool</h1><h2>Index of %s</h2><table><thead><tr><th>Name</th><th>Icon</th><th>Title ID</th><th>Folder</th><th>Location</th></tr></thead><tbody>", selected_entry->path);
-
-		int i = 0;
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node), i++)
-		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & (SAVE_FLAG_PS1|SAVE_FLAG_PSP)))
-				continue;
-
-			fprintf(f, "<tr><td><a href=\"/zip/%08d/%s_%s.zip\">%s</a></td>", i, item->title_id, item->dir_name, item->name);
-			fprintf(f, "<td><button type=\"button\" id=\"btn%d\" onclick=\"show(%d,'/icon/%08x/ICON0.PNG", i, i, i);
-			fprintf(f, "')\">Show Icon</button><img id=\"img%d\" alt=\"%s\" height=\"80\"></td>", i, item->name);
-			fprintf(f, "<td>%s</td>", item->title_id);
-			fprintf(f, "<td>%s</td>", item->dir_name);
-			fprintf(f, "<td>%.4s</td></tr>", item->path);
-		}
-
-		fprintf(f, "</tbody></table></body></html>");
-		fclose(f);
-		return 1;
-	}
-
-	// http://psp-ip:8080/PSP/games.txt
-	if (wildcard_match(req->resource, "/PSP/games.txt"))
-	{
-		asprintf(&res->data, "%s%s", APOLLO_LOCAL_CACHE, "PSP_games.txt");
-
-		FILE* f = fopen(res->data, "w");
-		if (!f)
-			return 0;
-
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node))
-		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & SAVE_FLAG_PSP))
-				continue;
-
-			fprintf(f, "%s=%s\n", item->title_id, item->name);
-		}
-
-		fclose(f);
-		return 1;
-	}
-
-	// http://psp-ip:8080/PSP/BLUS12345/saves.txt
-	if (wildcard_match(req->resource, "/PSP/\?\?\?\?\?\?\?\?\?/saves.txt"))
-	{
-		asprintf(&res->data, "%sweb%.9s_saves.txt", APOLLO_LOCAL_CACHE, req->resource + 5);
-
-		FILE* f = fopen(res->data, "w");
-		if (!f)
-			return 0;
-
-		int i = 0;
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node), i++)
-		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & SAVE_FLAG_PSP) || strncmp(item->title_id, req->resource + 5, 9))
-				continue;
-
-			fprintf(f, "%08d.zip=(%s) %s\n", i, item->dir_name, item->name);
-		}
-
-		fclose(f);
-		return 1;
-	}
-
-	// http://ps3-ip:8080/zip/00000000/CUSA12345_DIR-NAME.zip
-	// http://psp-ip:8080/PSP/BLUS12345/00000000.zip
-	if (wildcard_match(req->resource, "/zip/\?\?\?\?\?\?\?\?/\?\?\?\?\?\?\?\?\?_*.zip") ||
-		wildcard_match(req->resource, "/PSP/\?\?\?\?\?\?\?\?\?/*.zip"))
-	{
-		char *base, *path;
-		int id = 0;
-
-		sscanf(req->resource + (strncmp(req->resource, "/PSP", 4) == 0 ? 15 : 5), "%08d", &id);
-		item = list_get_item(list, id);
-		asprintf(&res->data, "%s%s_%s.zip", APOLLO_LOCAL_CACHE, item->title_id, item->dir_name);
-
-		base = strdup(item->path);
-		path = strdup(item->path);
-		*strrchr(base, '/') = 0;
-		*strrchr(base, '/') = 0;
-
-		id = zip_directory(base, path, res->data);
-
-		free(base);
-		free(path);
-		return id;
-	}
-
-	// http://psp-ip:8080/PSP/BLUS12345/ICON0.PNG
-	if (wildcard_match(req->resource, "/PSP/\?\?\?\?\?\?\?\?\?/ICON0.PNG"))
-	{
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node))
-		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & SAVE_FLAG_PSP) || strncmp(item->title_id, req->resource + 5, 9))
-				continue;
-
-			asprintf(&res->data, "%sICON0.PNG", item->path);
-			return (file_exists(res->data) == SUCCESS);
-		}
-
-		return 0;
-	}
-
-	// http://vita-ip:8080/icon/00000000/ICON0.PNG
-	if (wildcard_match(req->resource, "/icon/\?\?\?\?\?\?\?\?/ICON0.PNG"))
-	{
-		int id = 0;
-
-		sscanf(req->resource + 6, "%08x", &id);
-		item = list_get_item(list, id);
-		asprintf(&res->data, "%sICON0.PNG", item->path);
-
-		return (file_exists(res->data) == SUCCESS);
-	}
 
 	return 0;
 }
-*/
-static void enableWebServer(dWebReqHandler_t handler, void* data, int port)
+
+// The save's folder (PS2), file name on the memory card (PS1), or packed file name
+static const char* web_save_folder(const save_entry_t* item)
 {
-/*
-	union SceNetApctlInfo ip_info;
+	if (web_save_has_kind(item, "file"))
+		return (strrchr(item->path, '/') ? strrchr(item->path, '/') + 1 : item->path);
+
+	return item->dir_name;
+}
+
+// The download's file name: letters, digits, '-', '_' and '.' only
+static void web_save_filename(const save_entry_t* item, const char* kind, char* out, size_t len)
+{
+	char psv[128];
+	const char* name = web_save_folder(item);
+	size_t i;
+
+	if (strcmp(kind, "psv") == 0)
+	{
+		get_psv_filename(psv, "", item->dir_name);
+		name = psv;
+	}
+
+	for (i = 0; name && name[i] && i < len - 5; i++)
+		out[i] = (isalnum((uint8_t) name[i]) || name[i] == '-' || name[i] == '_' || name[i] == '.') ? name[i] : '_';
+
+	if (!i)
+		out[i++] = '_';
+
+	out[i] = 0;
+	if (strcmp(kind, "file") != 0 && strcmp(kind, "psv") != 0)
+		snprintf(out + i, len - i, ".%s", kind);
+}
+
+// 1 if the save has an icon the web page can show
+static int web_save_has_icon(const save_entry_t* item)
+{
+	return (item->type == FILE_TYPE_PS1) || (item->type == FILE_TYPE_PS2 && item->icon && item->icon[0]);
+}
+
+// The save's icon as a PNG: PS2 saves get the 3D model rendered like in the
+// save list, PS1 saves their 16x16 icon
+static int web_save_icon(const save_entry_t* item, web_response_t* res)
+{
+	uint8_t iconsys[PS2ICON_SYS_SIZE], hdr[0x100];
+	uint8_t *data = NULL, *rgba = NULL, *out, *p;
+	char path[256];
+	size_t len = 0;
+	int size, has_sys = 0, ok;
+
+	if (!web_save_has_icon(item))
+		return 0;
+
+	pthread_mutex_lock(&web_lock);
+	if (item->type == FILE_TYPE_PS2)
+	{
+		// the save's icon.sys has the lights the model is shaded with
+		snprintf(path, sizeof(path), "%sicon.sys", item->path);
+		has_sys = (read_file(path, iconsys, sizeof(iconsys)) == 0);
+
+		snprintf(path, sizeof(path), "%s%s", item->path, item->icon);
+		ok = (read_buffer(path, &data, &len) == 0);
+	}
+	else
+	{
+		snprintf(path, sizeof(path), "%s%s", item->path, item->dir_name);
+		ok = (read_file(path, hdr, sizeof(hdr)) == 0);
+	}
+	pthread_mutex_unlock(&web_lock);
+
+	if (!ok)
+		return 0;
+
+	if (item->type == FILE_TYPE_PS2)
+	{
+		rgba = ps2IconRender(data, len, has_sys ? iconsys : NULL);
+		size = PS2ICON_SIZE;
+		free(data);
+	}
+	else
+	{
+		rgba = decodeIconRGBA(hdr, 0);
+		size = 16;
+	}
+
+	if (!rgba)
+		return 0;
+
+	len = SVPNG_SIZE(size, size);
+	if ((p = out = malloc(len)) != NULL)
+		svpng(&p, size, size, rgba, 1);
+
+	free(rgba);
+	if (!out)
+		return 0;
+
+	snprintf(res->type, sizeof(res->type), ".png");
+	res->data = (char*) out;
+	res->size = len;
+	return 1;
+}
+
+// Uploads go to memory cards only (not to USB save folders)
+static int web_can_upload(const web_saves_t* web)
+{
+	return (strncmp(web->bulk->path, "mc", 2) == 0);
+}
+
+// POST /upload: each file is saved to the cache, imported to the memory card, and removed
+static int web_saves_upload(web_saves_t* web, web_request_t* req, web_response_t* res)
+{
+	char *buf = NULL, *esc, tmp[256], name[65];
+	const char* msg;
+	size_t len = 0;
+	web_part_t part;
+	int ret = 0, type, flags;
+
+	esc = web_html_escape(web->bulk->path);
+	web_printf(&buf, &len, WEB_PAGE_HEAD "<h2>Upload to %s</h2><ul>", esc ? esc : "");
+	free(esc);
+
+	if (req->content_length > WEB_UPLOAD_MAX)
+	{
+		web_printf(&buf, &len, "<li>Error: the upload is larger than %d MB</li>", WEB_UPLOAD_MAX / (1024*1024));
+		goto done;
+	}
+
+	while ((ret = web_multipart_next(req, &part)) == 1)
+	{
+		const char* ext = strrchr(part.filename, '.');
+
+		if (!part.filename[0])
+			continue;
+
+		// the extension tells get_packed_save_info() the format
+		if (!ext || strlen(ext) > 4)
+			msg = "not a supported save file";
+		else
+		{
+			snprintf(tmp, sizeof(tmp), WEB_UPLOAD_FILE "%s", ext);
+			memset(name, 0, sizeof(name));
+
+			pthread_mutex_lock(&web_lock);
+			if (!web_multipart_save(req, tmp))
+				msg = "upload failed";
+			else if ((flags = get_packed_save_info(tmp, &type, name)) == 0)
+				msg = "not a supported save file";
+			else if (import_packed_save(tmp, type, flags, name, web->bulk->path))
+			{
+				msg = "imported";
+				web->imported++;
+			}
+			else
+				msg = "import failed (not a valid save, or not enough free space)";
+
+			remove(tmp);
+			pthread_mutex_unlock(&web_lock);
+		}
+
+		esc = web_html_escape(part.filename);
+		web_printf(&buf, &len, "<li>%s: %s</li>", esc ? esc : "", msg);
+		free(esc);
+	}
+
+	if (ret < 0)
+		web_printf(&buf, &len, "<li>Error: the upload was cut short, or isn't a file upload form</li>");
+
+done:
+	if (!buf || !web_printf(&buf, &len, "</ul><p>The PS2 shows new saves after the web server is stopped.</p>"
+		"<p><a href=\"/\">Back to the save list</a></p></body></html>"))
+	{
+		free(buf);
+		return 0;
+	}
+
+	snprintf(res->type, sizeof(res->type), ".html");
+	res->data = buf;
+	res->size = len;
+	return 1;
+}
+
+static int web_saves_index(const web_saves_t* web, web_response_t* res)
+{
+	char *buf = NULL, *name, *id, *folder;
+	char fname[64];
+	const char* const* kinds;
+	list_node_t *node;
+	save_entry_t *item;
+	size_t len = 0;
+	int i = 0;
+
+	name = web_html_escape(web->bulk->path);
+	web_printf(&buf, &len, WEB_PAGE_HEAD "<h2>Index of %s</h2>%s<table><thead><tr><th>Icon</th><th>Name</th><th>Title ID</th><th>Folder</th><th>Download</th></tr></thead><tbody>",
+		name ? name : "", web_can_upload(web) ? WEB_UPLOAD_FORM : "");
+	free(name);
+
+	for (node = list_head(web->list); buf && (item = list_get(node)); node = list_next(node), i++)
+	{
+		if ((kinds = web_save_kinds(item)) == NULL)
+			continue;
+
+		name = web_html_escape(item->name);
+		id = web_html_escape(item->title_id);
+		folder = web_html_escape(web_save_folder(item));
+
+		if (web_save_has_icon(item))
+			// icons load only when asked for: one request per save is a lot for the server
+			web_printf(&buf, &len, "<tr><td><button type=\"button\" id=\"btn%d\" onclick=\"show(%d)\">Show Icon</button><img id=\"img%d\" alt=\"\"%s></td>",
+				i, i, i, (item->type == FILE_TYPE_PS1) ? " class=\"ps1\"" : "");
+		else
+			web_printf(&buf, &len, "<tr><td></td>");
+
+		web_printf(&buf, &len, "<td>%s</td><td>%s</td><td>%s</td><td>", name ? name : "", id ? id : "", folder ? folder : "");
+
+		// one link per format: ".psu .PSV", or the file's own name
+		for (int k = 0; kinds[k]; k++)
+		{
+			web_save_filename(item, kinds[k], fname, sizeof(fname));
+			web_printf(&buf, &len, "%s<a href=\"/%s/%d/%s\" download>%s</a>", k ? " " : "",
+				kinds[k], i, fname, (strcmp(kinds[k], "file") == 0) ? fname : strrchr(fname, '.'));
+		}
+		web_printf(&buf, &len, "</td></tr>");
+
+		free(name);
+		free(id);
+		free(folder);
+	}
+
+	if (!buf || !web_printf(&buf, &len, "</tbody></table>" WEB_PAGE_TAIL))
+	{
+		free(buf);
+		return 0;
+	}
+
+	snprintf(res->type, sizeof(res->type), ".html");
+	res->data = buf;
+	res->size = len;
+
+	return 1;
+}
+
+// http://ps2-ip:8080/                     save list
+// http://ps2-ip:8080/psu/<n>/<name>.psu   memory card save <n> as .PSU
+// http://ps2-ip:8080/mcs/<n>/<name>.mcs   PS1 save <n> as .MCS
+// http://ps2-ip:8080/psv/<n>/<name>.PSV   memory card save <n> or PS1 save <n> as a signed .PSV (PS3 name)
+// http://ps2-ip:8080/file/<n>/<name>      save file <n> (USB: .PSU, .PSV, .MAX, ...) as it is
+// http://ps2-ip:8080/ico/<n>/icon.png     save <n>'s icon
+// POST http://ps2-ip:8080/upload          save files to import (memory card lists only)
+static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_data)
+{
+	web_saves_t* web = usr_data;
+	save_entry_t* item;
+	const char* kind;
+	const char* out = WEB_EXPORT_FILE;
+	char want[8], psv[256];
+	uint8_t* data;
+	size_t size;
+	int id, ret = 0;
+
+	if (req->method == WEB_METHOD_POST)
+		return (strcmp(req->resource, "/upload") == 0 && web_can_upload(web)) ? web_saves_upload(web, req, res) : 0;
+
+	if (strcmp(req->resource, "/") == 0 || strcmp(req->resource, "/index.html") == 0)
+		return web_saves_index(web, res);
+
+	if (sscanf(req->resource, "/%7[a-z]/%d/", want, &id) != 2 || id < 0 ||
+		(item = list_get_item(web->list, id)) == NULL || web_save_kinds(item) == NULL)
+		return 0;
+
+	if (strcmp(want, "ico") == 0)
+		return web_save_icon(item, res);
+
+	if (!web_save_has_kind(item, want))
+		return 0;
+	kind = want;
+
+	// the server sends the file itself
+	if (strcmp(kind, "file") == 0)
+	{
+		res->data = strdup(item->path);
+		return (res->data != NULL);
+	}
+
+	pthread_mutex_lock(&web_lock);
+	remove(WEB_EXPORT_FILE);
+
+	if (strcmp(kind, "psu") == 0)
+		ret = exportPSU(item->path, WEB_EXPORT_FILE);
+
+	else if (strcmp(kind, "mcs") == 0)
+		ret = exportMCS(item->path, item->dir_name, WEB_EXPORT_FILE);
+
+	else if (strcmp(kind, "psv") == 0 && item->type == FILE_TYPE_PS1)
+		ret = exportPS1psv(item->path, item->dir_name, WEB_EXPORT_FILE);
+
+	else if (strcmp(kind, "psv") == 0)
+	{
+		// exportPSV() names the file itself, in the folder it's given (no
+		// rename(): the cache may be in RAM, which doesn't support it)
+		get_psv_filename(psv, APOLLO_LOCAL_CACHE, item->dir_name);
+		out = psv;
+		remove(out);
+		ret = exportPSV(item->path, APOLLO_LOCAL_CACHE);
+	}
+
+	if (ret && read_buffer(out, &data, &size) == 0)
+	{
+		res->data = (char*) data;
+		res->size = size;
+		snprintf(res->type, sizeof(res->type), ".%s", kind);
+	}
+	else
+		ret = 0;
+
+	remove(out);
+	pthread_mutex_unlock(&web_lock);
+
+	LOG("Web server: %s %s", req->resource, ret ? "exported" : "failed");
+	return ret;
+}
+
+static void enableWebServer(web_handler_t handler, void* data, int port)
+{
+	char ip[16] = "";
 
 	if (!network_up())
-		return;
-
-	memset(&ip_info, 0, sizeof(ip_info));
-	sceNetApctlGetInfo(PSP_NET_APCTL_INFO_IP, &ip_info);
-	LOG("Starting local web server %s:%d ...", ip_info.ip, port);
-
-	if (dbg_webserver_start(port, handler, data))
 	{
-		show_message("%s http://%s:%d\n%s", _("Web Server on"), ip_info.ip, port, _("Press OK to stop the Server."));
-		dbg_webserver_stop();
+		show_message("%s\n%s", _("Error starting Web Server!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
 	}
-	else show_message(_("Error starting Web Server!"));
-*/
+
+	network_get_ip(ip, sizeof(ip));
+	LOG("Starting local web server %s:%d ...", ip, port);
+
+	pthread_mutex_init(&web_lock, NULL);
+	if (web_server_start(port, handler, data))
+	{
+		show_message("%s\nhttp://%s:%d/\n\n%s", _("Web Server on:"), ip, port, _("Press OK to stop the Server."));
+		web_server_stop();
+	}
+	else
+		show_message(_("Error starting Web Server!"));
+
+	pthread_mutex_destroy(&web_lock);
+}
+
+// A packed save file (see get_packed_save_info) -> memory card. `name` is the
+// PS1 save's name on the card. Shows no dialogs: the web server uses it too.
+static int import_packed_save(const char* path, int type, int flags, const char* name, const char* mc_path)
+{
+	switch (type)
+	{
+	case FILE_TYPE_CBS:
+		return importCBS(path, mc_path);
+
+	case FILE_TYPE_MAX:
+		return importMAX(path, mc_path);
+
+	case FILE_TYPE_XPS:
+		return importXPS(path, mc_path);
+
+	case FILE_TYPE_PSU:
+		return importPSU(path, mc_path);
+
+	case FILE_TYPE_PSV:
+		return (flags & SAVE_FLAG_PS1) ? importPS1psv(path, mc_path, name) : importPSV(path, mc_path);
+
+	case FILE_TYPE_MCS:
+		return importPS1mcs(path, mc_path, name);
+
+	case FILE_TYPE_PSX:
+		return importPS1psx(path, mc_path, name);
+
+	default:
+		return 0;
+	}
 }
 
 static void importSave(const save_entry_t* save, const char* mc_path)
 {
-	int ret = 0;
+	int ret;
 
 	LOG("Importing save game '%s'... {%s}", save->path, mc_path);
 	init_progress_bar("Importing save...");
 
-	switch (save->type)
-	{
-	case FILE_TYPE_CBS:
-		ret = importCBS(save->path, mc_path);
-		break;
-
-	case FILE_TYPE_MAX:
-		ret = importMAX(save->path, mc_path);
-		break;
-
-	case FILE_TYPE_XPS:
-		ret = importXPS(save->path, mc_path);
-		break;
-
-	case FILE_TYPE_PSU:
-		ret = importPSU(save->path, mc_path);
-		break;
-
-	case FILE_TYPE_PSV:
-		if (save->flags & SAVE_FLAG_PS1)
-			ret = importPS1psv(save->path, mc_path, save->dir_name);
-		else
-			ret = importPSV(save->path, mc_path);
-		break;
-
-	case FILE_TYPE_MCS:
-		ret = importPS1mcs(save->path, mc_path, save->dir_name);
-		break;
-
-	case FILE_TYPE_PSX:
-		ret = importPS1psx(save->path, mc_path, save->dir_name);
-		break;
-
-	default:
-		break;
-	}
+	ret = import_packed_save(save->path, save->type, save->flags, save->dir_name, mc_path);
 
 	end_progress_bar();
 
@@ -1439,7 +1674,14 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 			break;
 
 		case CMD_SAVE_WEBSERVER:
-//			enableWebServer(webReqHandler, ((void**)selected_entry->dir_name)[0], 8080);
+			{
+				web_saves_t web = { selected_entry, ((void**)selected_entry->dir_name)[0], 0 };
+				enableWebServer(webSavesHandler, &web, WEB_SERVER_PORT);
+
+				// saves were uploaded: re-read the list
+				if (web.imported)
+					selected_entry->flags |= SAVE_FLAG_UPDATED;
+			}
 			code->activated = 0;
 			break;
 
@@ -1457,12 +1699,26 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 			downloadLink(codecmd[1]);
 			code->activated = 0;
 			break;
-/*
 		case CMD_NET_WEBSERVER:
-//			enableWebServer(dbg_simpleWebServerHandler, NULL, 8080);
+			{
+				// the Memory Cards and USB, and the MX4SIO SD card if its driver is loaded
+				static char sd[16];
+				static const char* devices[] = { "mc0:", "mc1:", "mass:", NULL, NULL };
+
+				devices[3] = NULL;
+				if (mx4sio_is_loaded() && mx4sio_get_path(sd, sizeof(sd)) && strncmp(sd, "mass0:", 6) != 0)
+				{
+					if (strchr(sd, '/'))
+						*strchr(sd, '/') = 0;
+					devices[3] = sd;
+				}
+
+				web_set_root_devices(devices);
+				enableWebServer(web_simple_handler, NULL, WEB_SERVER_PORT);
+				web_set_root_devices(NULL);
+			}
 			code->activated = 0;
 			break;
-*/
 		default:
 			break;
 	}

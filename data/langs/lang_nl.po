@@ -934,3 +934,23 @@ msgstr "Fout! Kan logbestand niet aanmaken:"
 #: settings.c:321
 msgid "Debug Logging Enabled!"
 msgstr "Debuglog ingeschakeld!"
+
+#: saves.c:1266
+msgid "Local Web Server (full system access)"
+msgstr "Lokale webserver (volledige systeemtoegang)"
+
+#: saves.c:1817 saves.c:1880
+msgid "Start local Web Server"
+msgstr "Lokale webserver starten"
+
+#: exec_cmd.c:631
+msgid "Web Server on:"
+msgstr "Webserver actief op:"
+
+#: exec_cmd.c:631
+msgid "Press OK to stop the Server."
+msgstr "Druk op OK om de server te stoppen."
+
+#: exec_cmd.c:621 exec_cmd.c:635
+msgid "Error starting Web Server!"
+msgstr "Fout bij het starten van de webserver!"

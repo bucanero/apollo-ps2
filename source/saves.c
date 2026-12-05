@@ -366,6 +366,15 @@ static option_entry_t* _getSaveTitleIDs(const char* title_id)
 	return opt;
 }
 
+// "Upload save backup to FTP", once an FTP server is set
+static void _addFtpUploadCommand(save_entry_t* save)
+{
+	if (!apollo_config.ftp_url[0] || !ftp_can_upload(save))
+		return;
+
+	list_append(save->codes, _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Upload save backup to FTP"), CMD_UPLOAD_SAVE));
+}
+
 static void add_ps1_commands(save_entry_t* save)
 {
 	char path[256];
@@ -392,7 +401,7 @@ static void add_ps1_commands(save_entry_t* save)
 	cmd->options[0].id = PS1SAVE_PSV;
 	list_append(save->codes, cmd);
 
-	return;
+	_addFtpUploadCommand(save);
 }
 
 static void add_ps2_commands(save_entry_t* item)
@@ -413,6 +422,8 @@ static void add_ps2_commands(save_entry_t* item)
 	cmd->options = _createExtOptions(1, _("Export .PSV to Storage"), (item->flags & SAVE_FLAG_VMC) ? CMD_EXP_VMC2SAVE : CMD_EXP_PS2SAVE);
 	cmd->options[0].id = FILE_TYPE_PSV;
 	list_append(item->codes, cmd);
+
+	_addFtpUploadCommand(item);
 
 	if (item->flags & SAVE_FLAG_VMC)
 		return;
@@ -1176,8 +1187,15 @@ int ReadDatabaseSaves(save_entry_t * game)
 	option_value_t* optval;
 	char path[256];
 
+	// FTP backups: the server's current saves.txt (it changes with every upload)
+	if (game->flags & SAVE_FLAG_FTP)
+	{
+		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "FTP_%s.txt", game->title_id);
+		if (!http_download(game->path, "saves.txt", path, 1))
+			return 0;
+	}
 	// Online database entries: same saves and options, from a cached saves.txt
-	if (game->flags & SAVE_FLAG_ONLINE)
+	else if (game->flags & SAVE_FLAG_ONLINE)
 	{
 		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%s.txt", game->title_id);
 		// show progress: a slow download would otherwise look like a frozen app
@@ -1896,6 +1914,12 @@ list_t * ReadUserList(const char* userPath)
 	cmd->options = _createExtOptions(1, _("Copy Saves to Backup Storage"), CMD_EXPORT_ALL_SAVES);
 	list_append(item->codes, cmd);
 
+	if (apollo_config.ftp_url[0])
+	{
+		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Upload selected Saves to FTP"), CMD_UPLOAD_SAVES);
+		list_append(item->codes, cmd);
+	}
+
 	cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Start local Web Server"), CMD_SAVE_WEBSERVER);
 	list_append(item->codes, cmd);
 
@@ -1969,8 +1993,9 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 
 	snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.txt", flag);
 
-	// re-download if missing, empty (a download cut short by a reset), or +1 day old
-	if (strcmp(apollo_config.save_db, ONLINE_URL) != 0 ||
+	// re-download if missing, empty (a download cut short by a reset), or +1 day old.
+	// FTP backups change with every upload: always re-download.
+	if ((flag & SAVE_FLAG_FTP) || strcmp(apollo_config.save_db, ONLINE_URL) != 0 ||
 		stat(path, &stats) != 0 || stats.st_size <= 0 ||
 		(stats.st_mtime + ONLINE_CACHE_TIMEOUT) < time(NULL))
 	{
@@ -1986,18 +2011,20 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 	_ReadSaveDbList(urlPath, path, flag | SAVE_FLAG_ONLINE, list);
 }
 
+// The online database, or the FTP server's backups (same layout)
 list_t * ReadOnlineList(const char* urlPath)
 {
 	char url[256];
 	list_t *list = list_alloc();
+	uint16_t ftp = (apollo_config.ftp_url[0] && strncmp(urlPath, apollo_config.ftp_url, strlen(apollo_config.ftp_url)) == 0) ? SAVE_FLAG_FTP : 0;
 
 	// PSV save-games (Zip folder)
 	snprintf(url, sizeof(url), "%s" "PS1/", urlPath);
-	_ReadOnlineListEx(url, SAVE_FLAG_PS1, list);
+	_ReadOnlineListEx(url, SAVE_FLAG_PS1 | ftp, list);
 
 	// PS2 save-games (Zip folder)
 	snprintf(url, sizeof(url), "%sPS2/", urlPath);
-	_ReadOnlineListEx(url, SAVE_FLAG_PS2, list);
+	_ReadOnlineListEx(url, SAVE_FLAG_PS2 | ftp, list);
 
 	if (!list_count(list))
 	{
@@ -2244,15 +2271,29 @@ list_t * ReadVmc2List(const char* userPath)
 	return list;
 }
 
+// A URL to show on screen: "ftp://user:pass@host/" without the user and password
+const char* url_to_display(const char* url, char* buf, size_t size)
+{
+	const char *scheme = strstr(url, "://"), *at;
+
+	if (!scheme || (at = strchr(scheme + 3, '@')) == NULL || (strchr(scheme + 3, '/') && strchr(scheme + 3, '/') < at))
+		return url;
+
+	snprintf(buf, size, "%.*s%s", (int)(scheme + 3 - url), url, at + 1);
+	return buf;
+}
+
 int get_save_details(const save_entry_t* save, char **details)
 {
+	char url[256];
+
 	// an online database save has no folder or icon: only its game
 	if (save->flags & SAVE_FLAG_ONLINE)
 	{
 		asprintf(details, "%s\n----- %s -----\n"
 			"%s: %s\n"
 			"%s: %s\n",
-			save->path,
+			url_to_display(save->path, url, sizeof(url)),
 			(save->flags & SAVE_FLAG_PS1) ? _("PS1 Save") : _("PS2 Save"),
 			_("Game"), save->name,
 			_("Title ID"), save->title_id);

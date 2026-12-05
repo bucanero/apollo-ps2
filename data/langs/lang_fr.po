@@ -954,3 +954,12 @@ msgstr "Appuyez sur OK pour arrêter le serveur."
 #: exec_cmd.c:621 exec_cmd.c:635
 msgid "Error starting Web Server!"
 msgstr "Erreur lors du démarrage du serveur Web !"
+
+msgid "Change Online Database URL"
+msgstr "Modifier la Base de Données en ligne URL"
+
+msgid "Enter the Online Database URL"
+msgstr "Entrez l'URL de la Base de Données en Ligne"
+
+msgid "Online database URL changed to:"
+msgstr "L'URL de la Base de Données en ligne a été modifiée en :"

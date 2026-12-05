@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <time.h>
 #include <pthread.h>
+#include <zlib.h>
 
 #include "saves.h"
 #include "menu.h"
@@ -383,6 +384,222 @@ static void extractArchive(const char* file_path)
 }
 
 // ---------------------------------------------------------------------------
+// FTP server backups
+// ---------------------------------------------------------------------------
+// Laid out like the online saves database, so the FTP menu reads it the same way:
+//   <ftp_url>FTP_USER_FOLDER{PS1,PS2}/games.txt              TITLEID=Game name
+//   <ftp_url>FTP_USER_FOLDER{PS1,PS2}/<TITLEID>/saves.txt    file.zip=[folder] date save name
+//   <ftp_url>FTP_USER_FOLDER{PS1,PS2}/<TITLEID>/checksum.sfv file.zip CRC32
+//   <ftp_url>FTP_USER_FOLDER{PS1,PS2}/<TITLEID>/icon0.png
+//   <ftp_url>FTP_USER_FOLDER{PS1,PS2}/<TITLEID>/<folder>_<date>.zip   the save as .PSV
+#define FTP_TMP_GAMES	APOLLO_LOCAL_CACHE "games.ftp"
+#define FTP_TMP_SAVES	APOLLO_LOCAL_CACHE "saves.ftp"
+#define FTP_TMP_SFV		APOLLO_LOCAL_CACHE "sfv.ftp"
+#define FTP_TMP_ICON	APOLLO_LOCAL_CACHE "icon.ftp"
+
+static uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len);
+
+// The saves that can be uploaded: the ones with a .PSV export
+int ftp_can_upload(const save_entry_t* save)
+{
+	if (save->type == FILE_TYPE_PS1)
+		return 1;
+
+	return (save->type == FILE_TYPE_PS2 && (save->flags & (SAVE_FLAG_MEMCARD | SAVE_FLAG_VMC)));
+}
+
+// Exports the save as a .PSV in the cache; psv gets its path
+static int _ftp_export_psv(const save_entry_t* save, char* psv)
+{
+	get_psv_filename(psv, APOLLO_LOCAL_CACHE, save->dir_name);
+	unlink_secure(psv);
+
+	if (save->type == FILE_TYPE_PS1)
+		return (save->flags & SAVE_FLAG_VMC) ?
+			saveSingleSave(APOLLO_LOCAL_CACHE, save->icon[0], PS1SAVE_PSV) :
+			exportPS1psv(save->path, save->dir_name, psv);
+
+	return (save->flags & SAVE_FLAG_VMC) ?
+		vmc_export_psv(save->dir_name, APOLLO_LOCAL_CACHE) :
+		exportPSV(save->path, APOLLO_LOCAL_CACHE);
+}
+
+static uint32_t _file_crc32(const char* path)
+{
+	uint8_t* data;
+	size_t size;
+	uint32_t crc;
+
+	if (read_buffer(path, &data, &size) != SUCCESS)
+		return 0;
+
+	crc = crc32(0L, data, size);
+	free(data);
+	return crc;
+}
+
+static int _write_text(const char* path, const char* text)
+{
+	FILE* fp = fopen(path, "w");
+
+	if (!fp)
+		return 0;
+
+	fputs(text, fp);
+	return (fclose(fp) == 0);
+}
+
+static int _upload_save_ftp(const save_entry_t* save)
+{
+	char base[256], remote[256], psv[256], zip[256], line[512];
+	const char* zip_name;
+	char* games;
+	struct tm t;
+	int ret;
+
+	init_loading_screen("Preparing upload...");
+
+	snprintf(base, sizeof(base), "%s" FTP_USER_FOLDER "%s", apollo_config.ftp_url, (save->type == FILE_TYPE_PS1) ? "PS1/" : "PS2/");
+	snprintf(remote, sizeof(remote), "%s%s/", base, save->title_id);
+	// the games index: a new game also needs its icon and its line
+	if (!ftp_download(base, "games.txt", FTP_TMP_GAMES, 0))
+		_write_text(FTP_TMP_GAMES, "");
+
+	// <folder>_<date>.zip, with only file-name friendly characters
+	gmtime_r(&(time_t){time(NULL)}, &t);
+	snprintf(zip, sizeof(zip), APOLLO_LOCAL_CACHE "%s_%d-%02d-%02d-%02d%02d%02d.zip",
+		(save->type == FILE_TYPE_PS1) ? save->title_id : save->dir_name,
+		t.tm_year+1900, t.tm_mon+1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
+	zip_name = strrchr(zip, '/') + 1;
+	for (char* c = (char*) zip_name; *c; c++)
+		if (!isalnum((uint8_t) *c) && *c != '-' && *c != '_' && *c != '.')
+			*c = '_';
+
+	ret = _ftp_export_psv(save, psv) && zip_file(psv, zip);
+	unlink_secure(psv);
+	stop_loading_screen();
+
+	if (!ret)
+	{
+		LOG("Error! Couldn't export save: %s", save->dir_name);
+		unlink_secure(zip);
+		return 0;
+	}
+
+	snprintf(line, sizeof(line), "%s=[%s] %d-%02d-%02d %02d:%02d:%02d %s\r\n", zip_name, save->dir_name,
+		t.tm_year+1900, t.tm_mon+1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec, save->name);
+	ret = _write_text(FTP_TMP_SAVES, line);
+
+	snprintf(line, sizeof(line), "%s %08X\n", zip_name, (unsigned int) _file_crc32(zip));
+	ret &= _write_text(FTP_TMP_SFV, line);
+
+	ret &= ftp_upload(zip, remote, zip_name, 1);
+	unlink_secure(zip);
+	if (!ret)
+		return 0;
+
+	init_loading_screen("Sync with FTP Server...");
+	games = readTextFile(FTP_TMP_GAMES);
+	snprintf(line, sizeof(line), "%s=", save->title_id);
+	if (!games || strstr(games, line) == NULL)
+	{
+		uint8_t* png;
+		size_t len;
+
+		LOG("Updating games index...");
+		// the icon is optional: the FTP menu shows the game without one
+		if ((png = save_icon_png(save, NULL, &len)) != NULL)
+		{
+			if (write_buffer(FTP_TMP_ICON, png, len) == SUCCESS)
+				ftp_upload(FTP_TMP_ICON, remote, "icon0.png", 0);
+			free(png);
+		}
+
+		snprintf(line, sizeof(line), "%s=%s\r\n", save->title_id, save->name);
+		ret &= _write_text(FTP_TMP_GAMES, line) && ftp_append(FTP_TMP_GAMES, base, "games.txt");
+	}
+	free(games);
+
+	ret &= ftp_append(FTP_TMP_SAVES, remote, "saves.txt");
+	ret &= ftp_append(FTP_TMP_SFV, remote, "checksum.sfv");
+	stop_loading_screen();
+
+	return ret;
+}
+
+static void _ftp_cleanup(void)
+{
+	unlink_secure(FTP_TMP_GAMES);
+	unlink_secure(FTP_TMP_SAVES);
+	unlink_secure(FTP_TMP_SFV);
+	unlink_secure(FTP_TMP_ICON);
+}
+
+static int _ftp_ready(void)
+{
+	if (!apollo_config.ftp_url[0])
+	{
+		show_message("%s\n\n%s", _("No FTP Server URL set"), _("Set it in Settings > Set FTP Server URL"));
+		return 0;
+	}
+
+	if (!network_up())
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return 0;
+	}
+
+	return 1;
+}
+
+static void uploadSaveFTP(const save_entry_t* save)
+{
+	int ret;
+
+	if (!_ftp_ready() || !show_dialog(DIALOG_TYPE_YESNO, _("Do you want to upload %s?"), save->dir_name))
+		return;
+
+	ftp_init();
+	ret = _upload_save_ftp(save);
+	_ftp_cleanup();
+	ftp_end();
+
+	if (ret)
+		show_message("%s\n%s", _("Save successfully uploaded:"), save->dir_name);
+	else
+		show_message("%s\n%s", _("Error! Couldn't upload save:"), save->dir_name);
+}
+
+static void uploadSavesFTP(const save_entry_t* bulk)
+{
+	int done = 0, err_count = 0;
+	list_node_t *node;
+	save_entry_t *item;
+	list_t *list = ((void**)bulk->dir_name)[0];
+
+	if (!_ftp_ready() || !show_dialog(DIALOG_TYPE_YESNO, _("Do you want to upload the selected saves to FTP?")))
+		return;
+
+	ftp_init();
+	LOG("Uploading selected saves to FTP server...");
+	for (node = list_head(list); (item = list_get(node)); node = list_next(node))
+	{
+		if (!(item->flags & SAVE_FLAG_SELECTED) || !ftp_can_upload(item))
+			continue;
+
+		(_upload_save_ftp(item)) ? done++ : err_count++;
+	}
+
+	_ftp_cleanup();
+	ftp_end();
+
+	if (!done && !err_count)
+		show_message(_("No saves selected"));
+	else
+		show_message("%d/%d %s", done, done+err_count, _("Saves uploaded to FTP"));
+}
+
+// ---------------------------------------------------------------------------
 // Web server
 // ---------------------------------------------------------------------------
 // The server answers requests from two threads: memory card reads (libmc) and
@@ -472,21 +689,25 @@ static int web_save_has_icon(const save_entry_t* item)
 	return (item->type == FILE_TYPE_PS1) || (item->type == FILE_TYPE_PS2 && item->icon && item->icon[0]);
 }
 
-// The save's icon as a PNG: PS2 saves get the 3D model rendered like in the
-// save list, PS1 saves their 16x16 icon
-static int web_save_icon(const save_entry_t* item, web_response_t* res)
+// The save's icon as a malloc'd PNG, or NULL: PS2 saves get the 3D model
+// rendered like in the save list, PS1 saves their 16x16 icon. lock (if any) is
+// held while the save is read.
+static uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len)
 {
 	uint8_t iconsys[PS2ICON_SYS_SIZE], hdr[0x100];
 	uint8_t *data = NULL, *rgba = NULL, *out, *p;
 	char path[256];
 	size_t len = 0;
-	int size, has_sys = 0, ok;
+	int size, has_sys = 0, ok = 0;
 
-	if (!web_save_has_icon(item))
-		return 0;
+	if (lock)
+		pthread_mutex_lock(lock);
 
-	pthread_mutex_lock(&web_lock);
-	if (item->type == FILE_TYPE_PS2)
+	if (item->flags & SAVE_FLAG_VMC)
+		// a save on the open virtual memory card
+		rgba = (item->type == FILE_TYPE_PS1) ? getIconRGBA(item->icon[0], 0) : loadVmcIcon(item->dir_name, item->icon);
+
+	else if (item->type == FILE_TYPE_PS2)
 	{
 		// the save's icon.sys has the lights the model is shaded with
 		snprintf(path, sizeof(path), "%sicon.sys", item->path);
@@ -500,36 +721,41 @@ static int web_save_icon(const save_entry_t* item, web_response_t* res)
 		snprintf(path, sizeof(path), "%s%s", item->path, item->dir_name);
 		ok = (read_file(path, hdr, sizeof(hdr)) == 0);
 	}
-	pthread_mutex_unlock(&web_lock);
 
-	if (!ok)
-		return 0;
+	if (lock)
+		pthread_mutex_unlock(lock);
 
-	if (item->type == FILE_TYPE_PS2)
+	if (ok && item->type == FILE_TYPE_PS2)
 	{
 		rgba = ps2IconRender(data, len, has_sys ? iconsys : NULL);
-		size = PS2ICON_SIZE;
 		free(data);
 	}
-	else
-	{
+	else if (ok)
 		rgba = decodeIconRGBA(hdr, 0);
-		size = 16;
-	}
 
 	if (!rgba)
-		return 0;
+		return NULL;
 
+	size = (item->type == FILE_TYPE_PS2) ? PS2ICON_SIZE : 16;
 	len = SVPNG_SIZE(size, size);
 	if ((p = out = malloc(len)) != NULL)
 		svpng(&p, size, size, rgba, 1);
 
 	free(rgba);
-	if (!out)
+	*png_len = len;
+	return out;
+}
+
+static int web_save_icon(const save_entry_t* item, web_response_t* res)
+{
+	size_t len;
+	uint8_t* png;
+
+	if (!web_save_has_icon(item) || (png = save_icon_png(item, &web_lock, &len)) == NULL)
 		return 0;
 
 	snprintf(res->type, sizeof(res->type), ".png");
-	res->data = (char*) out;
+	res->data = (char*) png;
 	res->size = len;
 	return 1;
 }
@@ -1670,6 +1896,16 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 
 		case CMD_RESTORE_MC:
 			restoreMemoryCard(selected_entry->path, codecmd[1]);
+			code->activated = 0;
+			break;
+
+		case CMD_UPLOAD_SAVE:
+			uploadSaveFTP(selected_entry);
+			code->activated = 0;
+			break;
+
+		case CMD_UPLOAD_SAVES:
+			uploadSavesFTP(selected_entry);
 			code->activated = 0;
 			break;
 

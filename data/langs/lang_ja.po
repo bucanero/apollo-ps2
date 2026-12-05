@@ -954,3 +954,12 @@ msgstr "サーバーを停止するには、OKを押してください。"
 #: exec_cmd.c:621 exec_cmd.c:635
 msgid "Error starting Web Server!"
 msgstr "Webサーバーの起動中にエラーが発生しました!"
+
+msgid "Change Online Database URL"
+msgstr "オンラインデータベースのURLを変更する"
+
+msgid "Enter the Online Database URL"
+msgstr "オンラインデータベースのURLを入力してください"
+
+msgid "Online database URL changed to:"
+msgstr "オンラインデータベースのURLが変更されました:"

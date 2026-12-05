@@ -934,3 +934,23 @@ msgstr "Errore! Impossibile creare il file di log:"
 #: settings.c:321
 msgid "Debug Logging Enabled!"
 msgstr "Log Debug Abilitato!"
+
+#: saves.c:1266
+msgid "Local Web Server (full system access)"
+msgstr "Web Server Locale (accesso completo al sistema)"
+
+#: saves.c:1817 saves.c:1880
+msgid "Start local Web Server"
+msgstr "Avvia Web Server locale"
+
+#: exec_cmd.c:631
+msgid "Web Server on:"
+msgstr "Web Server attivo:"
+
+#: exec_cmd.c:631
+msgid "Press OK to stop the Server."
+msgstr "Premere OK per fermare il Server."
+
+#: exec_cmd.c:621 exec_cmd.c:635
+msgid "Error starting Web Server!"
+msgstr "Errore nell'avvio del Web Server!"

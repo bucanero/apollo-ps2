@@ -934,3 +934,23 @@ msgstr "Erro! Não é possível criar o arquivo de log:"
 #: settings.c:321
 msgid "Debug Logging Enabled!"
 msgstr "Registro de depuração habilitado!"
+
+#: saves.c:1266
+msgid "Local Web Server (full system access)"
+msgstr "Servidor Web Local (acesso total ao sistema)"
+
+#: saves.c:1817 saves.c:1880
+msgid "Start local Web Server"
+msgstr "Iniciar Servidor Web Local"
+
+#: exec_cmd.c:631
+msgid "Web Server on:"
+msgstr "Servidor Web em:"
+
+#: exec_cmd.c:631
+msgid "Press OK to stop the Server."
+msgstr "Pressione OK para parar o Servidor."
+
+#: exec_cmd.c:621 exec_cmd.c:635
+msgid "Error starting Web Server!"
+msgstr "Erro ao iniciar o Servidor Web!"

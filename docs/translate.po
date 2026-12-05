@@ -937,3 +937,23 @@ msgstr ""
 #: settings.c:321
 msgid "Debug Logging Enabled!"
 msgstr ""
+
+#: saves.c:1266
+msgid "Local Web Server (full system access)"
+msgstr ""
+
+#: saves.c:1817 saves.c:1880
+msgid "Start local Web Server"
+msgstr ""
+
+#: exec_cmd.c:631
+msgid "Web Server on:"
+msgstr ""
+
+#: exec_cmd.c:631
+msgid "Press OK to stop the Server."
+msgstr ""
+
+#: exec_cmd.c:621 exec_cmd.c:635
+msgid "Error starting Web Server!"
+msgstr ""

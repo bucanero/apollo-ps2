@@ -372,7 +372,17 @@ static void SetMenu(int id)
 			}
 			else if (selected_entry->flags & SAVE_FLAG_PS1 && selected_entry->type == FILE_TYPE_PS1)
 			{
-				LoadRawIconTexture(16, 16, getIconRGBA(selected_entry->icon[0], 0));
+				uint8_t hdr[0x100];
+
+				if (selected_entry->flags & SAVE_FLAG_VMC)
+					// a save on the loaded PS1 memory card image: its slot
+					LoadRawIconTexture(16, 16, getIconRGBA(selected_entry->icon[0], 0));
+				else
+				{
+					// a save file (PS1 card, USB): its own "SC" header
+					snprintf(iconfile, sizeof(iconfile), "%s%s", selected_entry->path, selected_entry->dir_name);
+					LoadRawIconTexture(16, 16, (read_file(iconfile, hdr, sizeof(hdr)) == 0) ? decodeIconRGBA(hdr, 0) : NULL);
+				}
 				menu_textures[icon_png_file_index].width = 64;
 				menu_textures[icon_png_file_index].height = 64;
 			}

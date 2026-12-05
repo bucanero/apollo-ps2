@@ -196,19 +196,21 @@ int psv_resign(const char *src_psv)
 	return 1;
 }
 
-static void get_psv_filename(char* psvName, const char* path, const char* dirName)
+// PSV file name, as the PS3 names it: the first 12 characters of the save's
+// name (region + product code), then the rest in hex. psvName must hold
+// path + 12 + 2 * (the rest) + 5 bytes.
+void get_psv_filename(char* psvName, const char* path, const char* dirName)
 {
 	char tmpName[13];
-	const char *ch = &dirName[12];
+	const char *ch = (strlen(dirName) > 12) ? &dirName[12] : "";
 
-	memcpy(tmpName, dirName, 12);
-	tmpName[12] = 0;
+	snprintf(tmpName, sizeof(tmpName), "%.12s", dirName);
 
 	strcpy(psvName, path);
 	strcat(psvName, tmpName);
 	while (*ch)
 	{
-		snprintf(tmpName, sizeof(tmpName), "%02X", *ch++);
+		snprintf(tmpName, sizeof(tmpName), "%02X", (uint8_t) *ch++);
 		strcat(psvName, tmpName);
 	}
 	strcat(psvName, ".PSV");

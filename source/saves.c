@@ -1263,8 +1263,8 @@ int ReadBackupCodes(save_entry_t * bup)
 		cmd->options_count = 1;
 		cmd->options = _createExtOptions(1, _("Download to Storage"), CMD_URL_DOWNLOAD);
 		list_append(bup->codes, cmd);
-//		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
-//		list_append(bup->codes, cmd);
+		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
+		list_append(bup->codes, cmd);
 		return list_count(bup->codes);
 /*
 	case FILE_TYPE_PRX:
@@ -1585,6 +1585,84 @@ static int set_psx_import_codes(save_entry_t* item)
 	return list_count(item->codes);
 }
 
+/*
+ * A packed save file (.PSX, .MCS, .MAX, .CBS, .PSU, .PSV, .XPS/.SPS), by its
+ * extension and header: sets its FILE_TYPE_* and copies the name stored in it
+ * (for a PS1 save, its name on the memory card) to `name`. Returns
+ * SAVE_FLAG_PS1 or SAVE_FLAG_PS2, or 0 if it isn't a packed save.
+ */
+int get_packed_save_info(const char* path, int* type, char name[64])
+{
+	char data[64];
+	int toff;
+	FILE *fp;
+
+	if (endsWith(path, ".PSX"))
+	{
+		toff = 0;
+		*type = FILE_TYPE_PSX;
+	}
+	else if (endsWith(path, ".MCS"))
+	{
+		toff = 0x0A;
+		*type = FILE_TYPE_MCS;
+	}
+	else if (endsWith(path, ".MAX"))
+	{
+		toff = 0x10;
+		*type = FILE_TYPE_MAX;
+	}
+	else if (endsWith(path, ".CBS"))
+	{
+		toff = 0x14;
+		*type = FILE_TYPE_CBS;
+	}
+	else if (endsWith(path, ".PSU"))
+	{
+		toff = 0x40;
+		*type = FILE_TYPE_PSU;
+	}
+	else if (endsWith(path, ".PSV"))
+	{
+		if (read_file(path, (uint8_t*) data, sizeof(data)) < 0)
+			return 0;
+
+		toff = (data[0x3C] == 0x01) ? 0x64 : 0x80;
+		*type = FILE_TYPE_PSV;
+	}
+	else if (endsWith(path, ".XPS") || endsWith(path, ".SPS"))
+	{
+		toff = 0x15;
+		*type = FILE_TYPE_XPS;
+	}
+	else
+		return 0;
+
+	LOG("Reading %s...", path);
+
+	fp = fopen(path, "rb");
+	if (!fp) {
+		LOG("Unable to open '%s'", path);
+		return 0;
+	}
+
+	fseek(fp, toff, SEEK_SET);
+	if (*type == FILE_TYPE_XPS)
+	{
+		// Skip the variable size header
+		fread(&toff, 1, sizeof(int), fp);
+		fseek(fp, toff, SEEK_CUR);
+		fread(&toff, 1, sizeof(int), fp);
+		fseek(fp, toff + 10, SEEK_CUR);
+		toff = 0;
+	}
+	fread(data, 1, sizeof(data), fp);
+	fclose(fp);
+
+	memcpy(name, data, sizeof(data));
+	return (*type == FILE_TYPE_PSX || *type == FILE_TYPE_MCS || toff == 0x64) ? SAVE_FLAG_PS1 : SAVE_FLAG_PS2;
+}
+
 static void read_psx_savegames(const char* userPath, const char* folder, list_t *list)
 {
 	DIR *d;
@@ -1592,7 +1670,7 @@ static void read_psx_savegames(const char* userPath, const char* folder, list_t 
 	save_entry_t *item;
 	char psvPath[256];
 	char data[64];
-	int type, toff;
+	int type, flags;
 
 	snprintf(psvPath, sizeof(psvPath), "%s%s", userPath, folder);
 	d = opendir(psvPath);
@@ -1605,74 +1683,14 @@ static void read_psx_savegames(const char* userPath, const char* folder, list_t 
 		if (dir->d_type != DT_REG)
 			continue;
 
-		if (endsWith(dir->d_name, ".PSX"))
-		{
-			toff = 0;
-			type = FILE_TYPE_PSX;
-		}
-		else if (endsWith(dir->d_name, ".MCS"))
-		{
-			toff = 0x0A;
-			type = FILE_TYPE_MCS;
-		}
-		else if (endsWith(dir->d_name, ".MAX"))
-		{
-			toff = 0x10;
-			type = FILE_TYPE_MAX;
-		}
-		else if (endsWith(dir->d_name, ".CBS"))
-		{
-			toff = 0x14;
-			type = FILE_TYPE_CBS;
-		}
-		else if (endsWith(dir->d_name, ".PSU"))
-		{
-			toff = 0x40;
-			type = FILE_TYPE_PSU;
-		}
-		else if (endsWith(dir->d_name, ".PSV"))
-		{
-			snprintf(psvPath, sizeof(psvPath), "%s%s%s", userPath, folder, dir->d_name);
-			if (read_file(psvPath, (uint8_t*) data, sizeof(data)) < 0)
-				continue;
-
-			toff = (data[0x3C] == 0x01) ? 0x64 : 0x80;
-			type = FILE_TYPE_PSV;
-		}
-		else if (endsWith(dir->d_name, ".XPS") || endsWith(dir->d_name, ".SPS"))
-		{
-			toff = 0x15;
-			type = FILE_TYPE_XPS;
-		}
-		else
-			continue;
-
 		snprintf(psvPath, sizeof(psvPath), "%s%s%s", userPath, folder, dir->d_name);
-		LOG("Reading %s...", psvPath);
-
-		FILE *fp = fopen(psvPath, "rb");
-		if (!fp) {
-			LOG("Unable to open '%s'", psvPath);
+		if ((flags = get_packed_save_info(psvPath, &type, data)) == 0)
 			continue;
-		}
-
-		fseek(fp, toff, SEEK_SET);
-		if (type == FILE_TYPE_XPS)
-		{
-			// Skip the variable size header
-			fread(&toff, 1, sizeof(int), fp);
-			fseek(fp, toff, SEEK_CUR);
-			fread(&toff, 1, sizeof(int), fp);
-			fseek(fp, toff + 10, SEEK_CUR);
-			toff = 0;
-		}
-		fread(data, 1, sizeof(data), fp);
-		fclose(fp);
 
 		item = _createSaveEntry(SAVE_FLAG_PACKED, dir->d_name);
 		set_psx_import_codes(item);
 
-		item->flags |= (type == FILE_TYPE_PSX || type == FILE_TYPE_MCS || toff == 0x64) ? SAVE_FLAG_PS1 : SAVE_FLAG_PS2;
+		item->flags |= flags;
 		item->type = type;
 		item->path = strdup(psvPath);
 		item->dir_name = strdup(data);
@@ -1815,8 +1833,8 @@ list_t * ReadUsbList(const char* userPath)
 	cmd->options = _createMcOptions(1, _("Copy Saves to MemCard"), CMD_COPY_ALL_SAVES_HDD);
 	list_append(item->codes, cmd);
 
-//	cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Start local Web Server"), CMD_SAVE_WEBSERVER);
-//	list_append(item->codes, cmd);
+	cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Start local Web Server"), CMD_SAVE_WEBSERVER);
+	list_append(item->codes, cmd);
 	list_append(list, item);
 
 	read_usb_savegames(userPath, list);
@@ -1878,8 +1896,8 @@ list_t * ReadUserList(const char* userPath)
 	cmd->options = _createExtOptions(1, _("Copy Saves to Backup Storage"), CMD_EXPORT_ALL_SAVES);
 	list_append(item->codes, cmd);
 
-//	cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Start local Web Server"), CMD_SAVE_WEBSERVER);
-//	list_append(item->codes, cmd);
+	cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Start local Web Server"), CMD_SAVE_WEBSERVER);
+	list_append(item->codes, cmd);
 
 	cmd = _createHeaderCode(_("Memory Card Image"));
 	list_append(item->codes, cmd);

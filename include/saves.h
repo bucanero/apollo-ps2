@@ -46,8 +46,6 @@
 #define FTP_USER_ID             "0000000000000000"
 #define FTP_USER_FOLDER         FTP_USER_ID "/"
 
-#define OWNER_XML_FILE          "owners.xml"
-
 enum storage_enum
 {
     STORAGE_MC0,

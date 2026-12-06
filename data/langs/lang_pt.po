@@ -963,3 +963,60 @@ msgstr "Insira a URL do banco de dados online"
 
 msgid "Online database URL changed to:"
 msgstr "URL do banco de dados online alterada para:"
+
+msgid "FTP Server"
+msgstr "Servidor FTP"
+
+msgid "Set FTP Server URL"
+msgstr "Definir URL do servidor FTP"
+
+msgid "Enter the FTP server URL"
+msgstr "Insira a URL do servidor FTP"
+
+msgid "FTP server URL changed to:"
+msgstr "URL do servidor FTP alterada para:"
+
+msgid "FTP server URL cleared"
+msgstr "URL do servidor FTP apagada"
+
+msgid "No FTP Server URL set"
+msgstr "Nenhuma URL de servidor FTP definida"
+
+msgid "Set it in Settings > Set FTP Server URL"
+msgstr "Defina em Configurações > Definir URL do servidor FTP"
+
+msgid "Error! Couldn't connect to FTP server"
+msgstr "Erro! Não foi possível conectar ao servidor FTP"
+
+msgid "Check debug logs for more information"
+msgstr "Verifique o log de depuração para mais informações"
+
+msgid "Error! The URL is too long"
+msgstr "Erro! A URL é longa demais"
+
+msgid "Network is not available!"
+msgstr "A rede não está disponível!"
+
+msgid "Upload save backup to FTP"
+msgstr "Enviar backup do jogo salvo para o FTP"
+
+msgid "Upload selected Saves to FTP"
+msgstr "Enviar jogos salvos selecionados para o FTP"
+
+msgid "Do you want to upload %s?"
+msgstr "Deseja enviar %s?"
+
+msgid "Do you want to upload the selected saves to FTP?"
+msgstr "Deseja enviar os jogos salvos selecionados para o FTP?"
+
+msgid "Save successfully uploaded:"
+msgstr "Jogo salvo enviado com sucesso:"
+
+msgid "Error! Couldn't upload save:"
+msgstr "Erro! Não foi possível enviar o jogo salvo:"
+
+msgid "Saves uploaded to FTP"
+msgstr "Jogos salvos enviados para o FTP"
+
+msgid "No saves selected"
+msgstr "Nenhum jogo salvo selecionado"

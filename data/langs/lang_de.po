@@ -963,3 +963,60 @@ msgstr "Online-Datenbank-URL eingeben"
 
 msgid "Online database URL changed to:"
 msgstr "Online-Datenbank-URL geändert zu:"
+
+msgid "FTP Server"
+msgstr "FTP-Server"
+
+msgid "Set FTP Server URL"
+msgstr "FTP-Server-URL festlegen"
+
+msgid "Enter the FTP server URL"
+msgstr "FTP-Server-URL eingeben"
+
+msgid "FTP server URL changed to:"
+msgstr "FTP-Server-URL geändert auf:"
+
+msgid "FTP server URL cleared"
+msgstr "FTP-Server-URL gelöscht"
+
+msgid "No FTP Server URL set"
+msgstr "Keine FTP-Server-URL festgelegt"
+
+msgid "Set it in Settings > Set FTP Server URL"
+msgstr "Festlegen unter Einstellungen > FTP-Server-URL festlegen"
+
+msgid "Error! Couldn't connect to FTP server"
+msgstr "Fehler! Verbindung zum FTP-Server fehlgeschlagen"
+
+msgid "Check debug logs for more information"
+msgstr "Weitere Informationen stehen im Debug-Protokoll"
+
+msgid "Error! The URL is too long"
+msgstr "Fehler! Die URL ist zu lang"
+
+msgid "Network is not available!"
+msgstr "Netzwerk nicht verfügbar!"
+
+msgid "Upload save backup to FTP"
+msgstr "Spielstand-Backup auf FTP hochladen"
+
+msgid "Upload selected Saves to FTP"
+msgstr "Ausgewählte Spielstände auf FTP hochladen"
+
+msgid "Do you want to upload %s?"
+msgstr "Möchtest du %s hochladen?"
+
+msgid "Do you want to upload the selected saves to FTP?"
+msgstr "Möchtest du die ausgewählten Spielstände auf FTP hochladen?"
+
+msgid "Save successfully uploaded:"
+msgstr "Spielstand erfolgreich hochgeladen:"
+
+msgid "Error! Couldn't upload save:"
+msgstr "Fehler! Spielstand konnte nicht hochgeladen werden:"
+
+msgid "Saves uploaded to FTP"
+msgstr "Spielstände auf FTP hochgeladen"
+
+msgid "No saves selected"
+msgstr "Keine Spielstände ausgewählt"

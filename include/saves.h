@@ -40,6 +40,7 @@
 #define ONLINE_URL              "https://bucanero.github.io/apollo-saves/"
 #define ONLINE_PATCH_URL        "https://bucanero.github.io/apollo-patches/PS2/"
 #define ONLINE_CACHE_TIMEOUT    24*3600     // 1-day local cache
+#define ONLINE_FILTER_COUNT     3           // Online DB filters (SELECT): all, PS1, PS2
 
 // FTP backups: <ftp_url>FTP_USER_FOLDER{PS1,PS2}/, laid out like the online
 // database. Other platforms use their account ID here; a PS2 has none.
@@ -235,6 +236,9 @@ list_t * ReadUserList(const char* userPath);
 int get_packed_save_info(const char* path, int* type, char name[64]);
 list_t * ReadOnlineList(const char* urlPath);
 list_t * ReadDatabaseList(const char* urlPath);
+list_t * ReadDatabaseListFiltered(const char* sysPath, int filter);
+const char * online_filter_name(int filter);
+extern int online_filter;    // Saves Database platform shown (SELECT): 0 = all
 list_t * ReadBackupList(const char* userPath);
 list_t * ReadVmc1List(const char* userPath);
 list_t * ReadVmc2List(const char* userPath);

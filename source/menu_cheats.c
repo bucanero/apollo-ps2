@@ -510,9 +510,11 @@ void Draw_CheatsMenu_Selection(int menuSel, u32 rgba)
     DrawCheatsList(menuSel, selected_entry, (u8)rgba);
 }
 
-static void get_subtitle(int type, size_t count, char* sub)
+static void get_subtitle(const save_list_t* list, char* sub)
 {
-    switch (type)
+    size_t count = list_count(list->list);
+
+    switch (list->icon_id)
     {
         case cat_usb_png_index:
         case cat_hdd_png_index:
@@ -522,6 +524,9 @@ static void get_subtitle(int type, size_t count, char* sub)
         case cat_db_png_index:
         case cat_warning_png_index:
             sprintf(sub, _("%ld Games"), count);
+            // the save database's platform filter (SELECT), not the FTP backups (same icon)
+            if (list->ReadList == &ReadDatabaseList && online_filter_name(online_filter))
+                sprintf(sub + strlen(sub), " (%s)", online_filter_name(online_filter));
             break;
 
         case cat_bup_png_index:
@@ -548,7 +553,7 @@ void Draw_UserCheatsMenu_Ani(save_list_t * list)
         
         u8 icon_a = (u8)(((ani * 2) > 0xFF) ? 0xFF : (ani * 2));
         
-        get_subtitle(list->icon_id, list_count(list->list), subtitle);
+        get_subtitle(list, subtitle);
         DrawHeader_Ani(list->icon_id, list->title, subtitle, APP_FONT_TITLE_COLOR, 0xffffffff, ani, 12);
         
         int _game_a = (int)(icon_a - (MENU_ANI_MAX / 2)) * 2;
@@ -568,7 +573,7 @@ void Draw_UserCheatsMenu(save_list_t * list, int menuSel, u8 alpha)
 {
     char subtitle[0x40];
 
-    get_subtitle(list->icon_id, list_count(list->list), subtitle);
+    get_subtitle(list, subtitle);
     DrawHeader(list->icon_id, 0, list->title, subtitle, APP_FONT_TITLE_COLOR | 0xFF, 0xffffff00 | alpha, 0);
     DrawGameList(menuSel, list->list, alpha);
 }

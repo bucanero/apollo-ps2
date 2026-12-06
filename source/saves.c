@@ -2011,20 +2011,80 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 	_ReadSaveDbList(urlPath, path, flag | SAVE_FLAG_ONLINE, list);
 }
 
-// The online database, or the FTP server's backups (same layout)
-list_t * ReadOnlineList(const char* urlPath)
+// The save database's platforms, in list order. Filter N (SELECT on the
+// Saves Database, online_filter) shows only platform N-1; 0 shows all.
+// The filter isn't saved: the app starts with all of them.
+int online_filter = 0;
+
+static const struct {
+	const char* name;
+	const char* folder;
+	uint16_t flag;
+} db_platforms[] = {
+	{ "PS1", "PS1/", SAVE_FLAG_PS1 },
+	{ "PS2", "PS2/", SAVE_FLAG_PS2 },
+};
+
+// The platform a filter shows, or NULL for all of them
+const char * online_filter_name(int filter)
+{
+	return (filter > 0 && filter < ONLINE_FILTER_COUNT) ? db_platforms[filter - 1].name : NULL;
+}
+
+static list_t * _ReadOnlineListFiltered(const char* urlPath, int filter)
 {
 	char url[256];
 	list_t *list = list_alloc();
 	uint16_t ftp = (apollo_config.ftp_url[0] && strncmp(urlPath, apollo_config.ftp_url, strlen(apollo_config.ftp_url)) == 0) ? SAVE_FLAG_FTP : 0;
 
-	// PSV save-games (Zip folder)
-	snprintf(url, sizeof(url), "%s" "PS1/", urlPath);
-	_ReadOnlineListEx(url, SAVE_FLAG_PS1 | ftp, list);
+	// PSV / PS2 save-games (Zip folder)
+	for (int i = 0; i < ONLINE_FILTER_COUNT - 1; i++)
+	{
+		if (filter > 0 && filter != i + 1)
+			continue;
 
-	// PS2 save-games (Zip folder)
-	snprintf(url, sizeof(url), "%sPS2/", urlPath);
-	_ReadOnlineListEx(url, SAVE_FLAG_PS2 | ftp, list);
+		snprintf(url, sizeof(url), "%s%s", urlPath, db_platforms[i].folder);
+		_ReadOnlineListEx(url, db_platforms[i].flag | ftp, list);
+	}
+
+	if (!list_count(list))
+	{
+		list_free(list);
+		return NULL;
+	}
+
+	return list;
+}
+
+// The FTP server's backups (laid out like the online database): every platform
+list_t * ReadOnlineList(const char* urlPath)
+{
+	return _ReadOnlineListFiltered(urlPath, 0);
+}
+
+// The save database (online, or on disc/USB/host), only the filtered platforms
+list_t * ReadDatabaseListFiltered(const char* sysPath, int filter)
+{
+	char base[256];
+	char path[256];
+	list_t *list;
+
+	// No local database (disc, USB, host): use the online one
+	if (strncasecmp(sysPath, "http://", 7) == 0 || strncasecmp(sysPath, "https://", 8) == 0)
+		return _ReadOnlineListFiltered(sysPath, filter);
+
+	list = list_alloc();
+
+	// PSV / PS2 save-games (Zip folder)
+	for (int i = 0; i < ONLINE_FILTER_COUNT - 1; i++)
+	{
+		if (filter > 0 && filter != i + 1)
+			continue;
+
+		snprintf(base, sizeof(base), "%s%s", sysPath, db_platforms[i].folder);
+		snprintf(path, sizeof(path), "%sgames.txt", base);
+		_ReadSaveDbList(base, path, db_platforms[i].flag | SAVE_FLAG_OFFLINE, list);
+	}
 
 	if (!list_count(list))
 	{
@@ -2037,30 +2097,18 @@ list_t * ReadOnlineList(const char* urlPath)
 
 list_t * ReadDatabaseList(const char* sysPath)
 {
-	char base[256];
-	char path[256];
 	list_t *list;
 
-	// No local database (disc, USB, host): use the online one
-	if (strncasecmp(sysPath, "http://", 7) == 0 || strncasecmp(sysPath, "https://", 8) == 0)
-		return ReadOnlineList(sysPath);
+	list = ReadDatabaseListFiltered(sysPath, online_filter);
 
-	list = list_alloc();
-
-	// PSV save-games (Zip folder)
-	snprintf(base, sizeof(base), "%sPS1/", sysPath);
-	snprintf(path, sizeof(path), "%sgames.txt", base);
-	_ReadSaveDbList(base, path, SAVE_FLAG_PS1 | SAVE_FLAG_OFFLINE, list);
-
-	// PS2 save-games (Zip folder)
-	snprintf(base, sizeof(base), "%sPS2/", sysPath);
-	snprintf(path, sizeof(path), "%sgames.txt", base);
-	_ReadSaveDbList(base, path, SAVE_FLAG_PS2 | SAVE_FLAG_OFFLINE, list);
-
-	if (!list_count(list))
+	// A platform with nothing to show (e.g. a local database with PS2 saves
+	// only) would lock the user out of the list, and out of SELECT to change it:
+	// show them all
+	if (!list && online_filter)
 	{
-		list_free(list);
-		return NULL;
+		LOG("No %s saves, showing all platforms", online_filter_name(online_filter));
+		online_filter = 0;
+		list = ReadDatabaseListFiltered(sysPath, 0);
 	}
 
 	return list;

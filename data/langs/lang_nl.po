@@ -954,3 +954,69 @@ msgstr "Druk op OK om de server te stoppen."
 #: exec_cmd.c:621 exec_cmd.c:635
 msgid "Error starting Web Server!"
 msgstr "Fout bij het starten van de webserver!"
+
+msgid "FTP Server"
+msgstr "FTP-server"
+
+msgid "Set FTP Server URL"
+msgstr "FTP-server-URL instellen"
+
+msgid "Enter the FTP server URL"
+msgstr "Voer de URL van de FTP-server in"
+
+msgid "FTP server URL changed to:"
+msgstr "FTP-server-URL gewijzigd in:"
+
+msgid "FTP server URL cleared"
+msgstr "FTP-server-URL gewist"
+
+msgid "No FTP Server URL set"
+msgstr "Geen FTP-server-URL ingesteld"
+
+msgid "Set it in Settings > Set FTP Server URL"
+msgstr "Stel deze in via Instellingen > FTP-server-URL instellen"
+
+msgid "Error! Couldn't connect to FTP server"
+msgstr "Fout! Kan geen verbinding maken met de FTP-server"
+
+msgid "Check debug logs for more information"
+msgstr "Bekijk het debuglogboek voor meer informatie"
+
+msgid "Error! The URL is too long"
+msgstr "Fout! De URL is te lang"
+
+msgid "Network is not available!"
+msgstr "Netwerk is niet beschikbaar!"
+
+msgid "Upload save backup to FTP"
+msgstr "Back-up van save uploaden naar FTP"
+
+msgid "Upload selected Saves to FTP"
+msgstr "Geselecteerde saves uploaden naar FTP"
+
+msgid "Do you want to upload %s?"
+msgstr "Wil je %s uploaden?"
+
+msgid "Do you want to upload the selected saves to FTP?"
+msgstr "Wil je de geselecteerde saves uploaden naar FTP?"
+
+msgid "Save successfully uploaded:"
+msgstr "Save geüpload:"
+
+msgid "Error! Couldn't upload save:"
+msgstr "Fout! Kan save niet uploaden:"
+
+msgid "Saves uploaded to FTP"
+msgstr "Saves geüpload naar FTP"
+
+msgid "No saves selected"
+msgstr "Geen saves geselecteerd"
+
+msgid "Change Online Database URL"
+msgstr "URL van online database wijzigen"
+
+msgid "Enter the Online Database URL"
+msgstr "Voer de URL van de online database in"
+
+msgid "Online database URL changed to:"
+msgstr "URL van online database gewijzigd in:"

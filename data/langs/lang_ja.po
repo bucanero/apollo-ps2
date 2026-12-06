@@ -963,3 +963,60 @@ msgstr "オンラインデータベースのURLを入力してください"
 
 msgid "Online database URL changed to:"
 msgstr "オンラインデータベースのURLが変更されました:"
+
+msgid "FTP Server"
+msgstr "FTPサーバー"
+
+msgid "Set FTP Server URL"
+msgstr "FTPサーバーのURLを設定"
+
+msgid "Enter the FTP server URL"
+msgstr "FTPサーバーのURLを入力してください"
+
+msgid "FTP server URL changed to:"
+msgstr "FTPサーバーのURLを変更しました:"
+
+msgid "FTP server URL cleared"
+msgstr "FTPサーバーのURLを消去しました"
+
+msgid "No FTP Server URL set"
+msgstr "FTPサーバーのURLが設定されていません"
+
+msgid "Set it in Settings > Set FTP Server URL"
+msgstr "設定 > FTPサーバーのURLを設定 で設定してください"
+
+msgid "Error! Couldn't connect to FTP server"
+msgstr "エラー!FTPサーバーに接続できませんでした"
+
+msgid "Check debug logs for more information"
+msgstr "詳しくはデバッグログを確認してください"
+
+msgid "Error! The URL is too long"
+msgstr "エラー!URLが長すぎます"
+
+msgid "Network is not available!"
+msgstr "ネットワークが利用できません!"
+
+msgid "Upload save backup to FTP"
+msgstr "セーブデータのバックアップをFTPにアップロード"
+
+msgid "Upload selected Saves to FTP"
+msgstr "選択したセーブデータをFTPにアップロード"
+
+msgid "Do you want to upload %s?"
+msgstr "%sをアップロードしますか?"
+
+msgid "Do you want to upload the selected saves to FTP?"
+msgstr "選択したセーブデータをFTPにアップロードしますか?"
+
+msgid "Save successfully uploaded:"
+msgstr "セーブデータをアップロードしました:"
+
+msgid "Error! Couldn't upload save:"
+msgstr "エラー!セーブデータをアップロードできませんでした:"
+
+msgid "Saves uploaded to FTP"
+msgstr "セーブデータをFTPにアップロードしました"
+
+msgid "No saves selected"
+msgstr "セーブデータが選択されていません"

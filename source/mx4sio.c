@@ -13,6 +13,11 @@
  * ("sdc"), or, if that query isn't answered, as the unit that showed up after
  * the driver was loaded.
  *
+ * SDL's startup (init_ps2_filesystem_driver) loads every ps2_drivers module,
+ * mx4sio_bd included (except on PCSX2), which took slot 2 from a Memory Card
+ * there. The app is linked with --wrap=init_mx4sio_driver, so that call
+ * does nothing: the driver is only loaded from here.
+ *
  * The driver is only loaded when the MX4SIO source is selected:
  *  - by then a USB drive already got "mass0:", so "mass:/" stays the USB drive
  *  - it takes Memory Card slot 2 for good (sio2man transfers to that port are
@@ -52,6 +57,19 @@ enum mx4sio_state
 
 static int mx4sio_state = MX4SIO_NOT_LOADED;
 static unsigned int units_before = 0;	// "massN:" units mounted before the driver was loaded
+static int load_allowed = 0;		// init_mx4sio_driver() only loads the driver for load_driver()
+
+enum MX4SIO_INIT_STATUS __real_init_mx4sio_driver(bool init_dependencies);
+
+// Every init_mx4sio_driver() call (SDL's startup too) comes here: see the top of this file
+enum MX4SIO_INIT_STATUS __wrap_init_mx4sio_driver(bool init_dependencies)
+{
+	if (!load_allowed)
+		return MX4SIO_INIT_STATUS_IRX_NOT_SUPPORTED;
+
+	return __real_init_mx4sio_driver(init_dependencies);
+}
+
 
 /*
  * Mounted "massN:" units (bit N), with their block device driver names
@@ -136,7 +154,11 @@ static int load_driver(void)
 	LOG("MX4SIO: mass units before loading the driver: 0x%x", units_before);
 
 	// sio2man and bdm are already loaded, with the USB stack
-	if ((ret = init_mx4sio_driver(false)) != MX4SIO_INIT_STATUS_OK)
+	load_allowed = 1;
+	ret = init_mx4sio_driver(false);
+	load_allowed = 0;
+
+	if (ret != MX4SIO_INIT_STATUS_OK)
 	{
 		LOG("MX4SIO: failed to load mx4sio_bd (%d)", ret);
 		return MX4SIO_FAILED;

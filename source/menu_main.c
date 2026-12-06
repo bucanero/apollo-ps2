@@ -64,6 +64,16 @@ static void LoadFileTexture(const char* fname, int idx)
 	menu_textures[idx].size = LoadMenuTexture(fname, idx);
 }
 
+static void sortUserSaves(save_list_t* save_list)
+{
+	if (apollo_config.doSort == SORT_BY_NAME)
+		list_bubbleSort(save_list->list, &sortSaveList_Compare);
+	else if (apollo_config.doSort == SORT_BY_TITLE_ID)
+		list_bubbleSort(save_list->list, &sortSaveList_Compare_TitleID);
+	else if (apollo_config.doSort == SORT_BY_TYPE)
+		list_bubbleSort(save_list->list, &sortSaveList_Compare_Type);
+}
+
 // update_path: 0 keeps the current path (e.g. the memory card being browsed)
 // instead of asking for it again
 static int LoadUserSaves(save_list_t* save_list, int update_path)
@@ -80,12 +90,7 @@ static int LoadUserSaves(save_list_t* save_list, int update_path)
 	init_loading_screen("Loading saves...");
 
 	save_list->list = save_list->ReadList(save_list->path);
-	if (apollo_config.doSort == SORT_BY_NAME)
-		list_bubbleSort(save_list->list, &sortSaveList_Compare);
-	else if (apollo_config.doSort == SORT_BY_TITLE_ID)
-		list_bubbleSort(save_list->list, &sortSaveList_Compare_TitleID);
-	else if (apollo_config.doSort == SORT_BY_TYPE)
-		list_bubbleSort(save_list->list, &sortSaveList_Compare_Type);
+	sortUserSaves(save_list);
 
     stop_loading_screen();
 
@@ -533,6 +538,34 @@ static void inject_ps1_fake_vmc(const save_entry_t* save)
 	free(buf);
 }
 
+/*
+ * SELECT on the save database: shows the next platform (all, PS1, PS2).
+ * Platforms with nothing to show are skipped, and if nothing loads at all the
+ * current list stays.
+ */
+static void cycleOnlineFilter(save_list_t* save_list)
+{
+	list_t* list = NULL;
+	int filter = online_filter;
+
+	init_loading_screen("Loading saves...");
+	for (int i = 0; i < ONLINE_FILTER_COUNT && !list; i++)
+	{
+		filter = (filter + 1) % ONLINE_FILTER_COUNT;
+		list = ReadDatabaseListFiltered(save_list->path, filter);
+	}
+	stop_loading_screen();
+
+	if (!list)
+		return;
+
+	UnloadGameList(save_list->list);
+	save_list->list = list;
+	sortUserSaves(save_list);
+	menu_sel = 0;
+	online_filter = filter;
+}
+
 static void doSaveMenu(save_list_t * save_list)
 {
 	if (updatePadSelection(list_count(save_list->list)))
@@ -588,6 +621,10 @@ static void doSaveMenu(save_list_t * save_list)
 			SetMenu(MENU_SAVE_DETAILS);
 			return;
 		}
+	}
+	else if (ps2PadGetButtonPressed(PAD_SELECT) && save_list == &online_saves)
+	{
+		cycleOnlineFilter(save_list);
 	}
 	else if (ps2PadGetButtonPressed(PAD_SELECT) && 
 		(save_list->icon_id == cat_hdd_png_index || save_list->icon_id == cat_usb_png_index || save_list->icon_id == cat_warning_png_index))

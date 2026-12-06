@@ -22,6 +22,8 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s")
 # Race-free timed semaphore waits for lwIP, SDL and pthreads (see source/waitsema.c)
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=WaitSemaEx")
+# SDL's startup must not load the MX4SIO driver: it takes Memory Card slot 2 (see source/mx4sio.c)
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=init_mx4sio_driver")
 # Cache files in RAM when there's no USB storage (see source/ramcache.c)
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=fopen,--wrap=stat,--wrap=remove,--wrap=unlink,--wrap=chmod,--wrap=mkdir,--wrap=open,--wrap=read,--wrap=lseek,--wrap=close")
 

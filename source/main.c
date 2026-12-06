@@ -50,10 +50,20 @@ static void *font_ttf = NULL;
 	}); \
 		if (!LoadMenuTexture(NULL, name##_##type##_index)) return 0;
 
+// A texture made from another texture's image (e.g. the FTP jar from the Saves DB one)
+#define load_menu_texture_as(name, image, type) \
+	({ extern const uint8_t _binary_data_##image##_##type##_start; \
+		extern const uint8_t _binary_data_##image##_##type##_size; \
+		menu_textures[name##_##type##_index].buffer = &_binary_data_##image##_##type##_start; \
+		menu_textures[name##_##type##_index].size = (int) &_binary_data_##image##_##type##_size; \
+	}); \
+		if (!LoadMenuTexture(NULL, name##_##type##_index)) return 0;
+
 void update_usb_path(char *p);
 void update_hdd_path(char *p);
 void update_vmc_path(char *p);
 void update_db_path(char *p);
+void update_ftp_path(char *p);
 
 app_config_t apollo_config = {
     .app_name = "APOLLO",
@@ -143,6 +153,19 @@ save_list_t online_saves = {
 };
 
 /*
+* FTP server backup list
+*/
+save_list_t ftp_saves = {
+	.icon_id = cat_db_png_index,
+	.title = "FTP Server",
+    .list = NULL,
+    .path = "",
+    .ReadList = &ReadOnlineList,
+    .ReadCodes = &ReadDatabaseSaves,
+    .UpdatePath = &update_ftp_path,
+};
+
+/*
 * User Backup code list
 */
 save_list_t user_backup = {
@@ -167,6 +190,7 @@ static const char* get_menu_help(int id)
 	case MENU_USB_SAVES:
 	case MENU_MEMCARD_SAVES:
 	case MENU_ONLINE_DB:
+	case MENU_FTP_SAVES:
 		snprintf(prompt, sizeof(prompt), "%c %s    %c %s    %c %s    %c %s", CHAR_BTN_X, _("Select"), CHAR_BTN_O, _("Back"), CHAR_BTN_T, _("Details"), CHAR_BTN_S, _("Refresh"));
 		break;
 
@@ -349,7 +373,8 @@ static int LoadTextures_Menu(void)
 	load_menu_texture(jar_bup_hover, png);
 	load_menu_texture(jar_db, png);
 	load_menu_texture(jar_db_hover, png);
-	load_menu_texture(jar_empty, png);
+	load_menu_texture_as(jar_ftp, jar_db, png);
+	load_menu_texture_as(jar_ftp_hover, jar_db_hover, png);
 	load_menu_texture(jar_hdd, png);
 	load_menu_texture(jar_hdd_hover, png);
 	load_menu_texture(jar_opt, png);
@@ -491,6 +516,14 @@ void update_db_path(char* path)
 	LOG("Save database: %s", path);
 }
 
+// The FTP backup list: empty (no list) if no server is set
+void update_ftp_path(char* path)
+{
+	path[0] = 0;
+	if (apollo_config.ftp_url[0])
+		snprintf(path, 256, "%s" FTP_USER_FOLDER, apollo_config.ftp_url);  // save_list_t.path
+}
+
 // data/langs/lang_xx.po, zipped at build time (see CMakeLists.txt)
 extern const uint8_t _binary_langs_zip_start;
 extern const uint8_t _binary_langs_zip_size;
@@ -529,6 +562,7 @@ static void initLocalization(void)
 	vmc1_saves.title = (char*) _("Virtual MemCard");
 	vmc2_saves.title = (char*) _("Virtual MemCard");
 	online_saves.title = (char*) _("Saves Database");
+	ftp_saves.title = (char*) _("FTP Server");
 	user_backup.title = (char*) _("User Tools");
 	translate_settings();
 }

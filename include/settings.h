@@ -36,6 +36,7 @@ typedef struct __attribute__((packed))
     uint8_t video_mode;     // VIDEO_MODE_*
     uint32_t user_id;
     char save_db[256];
+    char ftp_url[256];
 } app_config_t;
 
 enum video_mode_enum
@@ -58,4 +59,6 @@ void video_callback(int sel);
 void log_startup(void);
 void translate_settings(void);
 void clearcache_callback(int sel);
+void ftp_url_callback(int sel);
+void db_url_callback(int sel);
 void upd_appdata_callback(int sel);

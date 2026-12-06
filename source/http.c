@@ -273,10 +273,78 @@ static int is_network_url(const char* url)
 			strncasecmp(url, "ftp://", 6) == 0 || strncasecmp(url, "ftps://", 7) == 0);
 }
 
-int http_download(const char* url, const char* filename, const char* local_dst, int show_progress)
+#ifdef APOLLO_ENABLE_LOGGING
+static int curl_debug(CURL* curl, curl_infotype type, char* data, size_t size, void* userp)
+{
+	static const char prefix[] = { [CURLINFO_TEXT] = '*', [CURLINFO_HEADER_IN] = '<', [CURLINFO_HEADER_OUT] = '>' };
+
+	// not the data, and not the password
+	if (type > CURLINFO_HEADER_OUT || (type == CURLINFO_HEADER_OUT && size > 5 && strncmp(data, "PASS ", 5) == 0))
+		return 0;
+
+	while (size && (data[size - 1] == '\n' || data[size - 1] == '\r'))
+		size--;
+
+	LOG("curl %c %.*s", prefix[type], (int) size, data);
+	return 0;
+}
+#endif
+
+static void set_curl_opts(CURL* curl)
+{
+	// Set user agent string
+	curl_easy_setopt(curl, CURLOPT_USERAGENT, HTTP_USER_AGENT);
+	// not sure how to use this when enabled
+	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+	// not sure how to use this when enabled
+	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+	// Set SSL VERSION to TLS 1.2
+	curl_easy_setopt(curl, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2);
+	// Set timeout for the connection to build
+	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+	// This lwIP hands out local ports from the same start on every boot: after a
+	// reset, a connection reuses the port of one the router/server still holds
+	// open, and its SYN goes unanswered. Pick a random port in the dynamic range.
+	curl_easy_setopt(curl, CURLOPT_LOCALPORT, 49152L + (long)(rand_port_seed() % 16000));
+	curl_easy_setopt(curl, CURLOPT_LOCALPORTRANGE, 100L);
+	// Follow redirects (?)
+	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+	// maximum number of redirects allowed
+	curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 20L);
+	// Fail the request if the HTTP code returned is equal to or larger than 400
+	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+	// request using SSL for the FTP transfer if available
+	curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_TRY);
+	// Give up on a stalled transfer (less than 1 byte/s for 30 seconds)
+	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
+	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
+
+#ifdef APOLLO_ENABLE_LOGGING
+	// the protocol exchange (FTP commands and replies, HTTP headers) in the log
+	curl_easy_setopt(curl, CURLOPT_DEBUGFUNCTION, &curl_debug);
+	curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);
+#endif
+}
+
+// An FTP server that offers TLS but fails the handshake: try again without it
+static CURLcode curl_perform(CURL* curl)
+{
+	CURLcode res = curl_easy_perform(curl);
+
+	if (res == CURLE_SSL_CONNECT_ERROR)
+	{
+		LOG("TLS failed, retrying without it");
+		curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_NONE);
+		res = curl_easy_perform(curl);
+		curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_TRY);
+	}
+
+	return res;
+}
+
+static int _curl_download(CURL* curl, const char* url, const char* filename, const char* local_dst, int show_progress)
 {
 	char full_url[1024];
-	CURL *curl;
 	CURLcode res;
 	FILE* fd;
 
@@ -296,8 +364,7 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 	if (network_up() != HTTP_SUCCESS)
 		return HTTP_FAILED;
 
-	curl = curl_easy_init();
-	if(!curl)
+	if (!curl)
 	{
 		LOG("ERROR: CURL INIT");
 		return HTTP_FAILED;
@@ -306,42 +373,15 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 	fd = fopen(local_dst, "wb");
 	if (!fd) {
 		LOG("fopen Error: File path '%s'", local_dst);
-		curl_easy_cleanup(curl);
 		return HTTP_FAILED;
 	}
 
 	curl_easy_setopt(curl, CURLOPT_URL, full_url);
-	// Set user agent string
-	curl_easy_setopt(curl, CURLOPT_USERAGENT, HTTP_USER_AGENT);
-	// not sure how to use this when enabled
-	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
-	// not sure how to use this when enabled
-	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
-	// Set SSL VERSION to TLS 1.2
-	curl_easy_setopt(curl, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2);
-	// Set timeout for the connection to build
-	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
-	// This lwIP hands out local ports from the same start on every boot: after a
-	// reset, a connection reuses the port of one the router/server still holds
-	// open, and its SYN goes unanswered. Pick a random port in the dynamic range.
-	curl_easy_setopt(curl, CURLOPT_LOCALPORT, 49152L + (long)(rand_port_seed() % 16000));
-	curl_easy_setopt(curl, CURLOPT_LOCALPORTRANGE, 100L);
-	// Follow redirects (?)
-	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
 	// The function that will be used to write the data
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, &write_callback);
 	// The download buffer (and the file it goes to)
 	dl_write_t dl = { .fd = fd };
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &dl);
-	// maximum number of redirects allowed
-	curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 20L);
-	// Fail the request if the HTTP code returned is equal to or larger than 400
-	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
-	// request using SSL for the FTP transfer if available
-	curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_TRY);
-	// Give up on a stalled transfer (less than 1 byte/s for 30 seconds)
-	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
-	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
 
 	if (show_progress)
 	{
@@ -351,9 +391,11 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 		curl_easy_setopt(curl, CURLOPT_XFERINFODATA, (void*)&full_url[0]);
 		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
 	}
+	else
+		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 1L);
 
 	// Perform the request
-	res = curl_easy_perform(curl);
+	res = curl_perform(curl);
 
 	// the transfer is over: now the data goes to the file
 	if (res == CURLE_OK && !flush_download(&dl))
@@ -362,8 +404,6 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 	free(dl.buf);
 	// close file descriptor
 	fclose(fd);
-	// cleanup
-	curl_easy_cleanup(curl);
 
 	if (show_progress)
 		end_progress_bar();
@@ -376,6 +416,190 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 	}
 
 	return HTTP_SUCCESS;
+}
+
+int http_download(const char* url, const char* filename, const char* local_dst, int show_progress)
+{
+	int ret;
+	CURL* curl = NULL;
+
+	// a local file needs no curl handle
+	if (is_network_url(url) && (curl = curl_easy_init()) != NULL)
+		set_curl_opts(curl);
+
+	ret = _curl_download(curl, url, filename, local_dst, show_progress);
+
+	if (curl)
+		curl_easy_cleanup(curl);
+
+	return ret;
+}
+
+// ---------------------------------------------------------------------------
+// FTP: one connection for a whole backup (ftp_init() ... ftp_end())
+// ---------------------------------------------------------------------------
+static CURL* ftp_ctx = NULL;
+
+/*
+ * curl closes an upload's data connection as soon as the last byte is written
+ * to the socket: lwIP then sends whatever it still holds together with the FIN,
+ * and PCSX2's network emulation drops a segment that carries both ("DEV9: TCP:
+ * Invalid packet, packet has data"), cutting the end of the file. Give the
+ * data a moment to go out on its own first.
+ */
+#define UPLOAD_CLOSE_DELAY_MS	300
+
+static int ftp_uploading = 0;
+
+// curl keeps the close callback a connection was made with (its data
+// connections included): ftp_init() sets it, and it waits only for uploads
+static int ftp_close_socket(void *clientp, curl_socket_t sock)
+{
+	if (ftp_uploading)
+	{
+		LOG("Closing upload socket %d in %d ms", (int) sock, UPLOAD_CLOSE_DELAY_MS);
+		usleep(UPLOAD_CLOSE_DELAY_MS * 1000);
+	}
+
+	return close(sock);
+}
+
+
+void ftp_init(void)
+{
+	if (!ftp_ctx && (ftp_ctx = curl_easy_init()) != NULL)
+	{
+		set_curl_opts(ftp_ctx);
+		curl_easy_setopt(ftp_ctx, CURLOPT_CLOSESOCKETFUNCTION, &ftp_close_socket);
+	}
+}
+
+void ftp_end(void)
+{
+	if (ftp_ctx)
+		curl_easy_cleanup(ftp_ctx);
+
+	ftp_ctx = NULL;
+}
+
+int ftp_download(const char* url, const char* filename, const char* local_dst, int show_progress)
+{
+	if (!ftp_ctx)
+		return HTTP_FAILED;
+
+	curl_easy_setopt(ftp_ctx, CURLOPT_UPLOAD, 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_APPEND, 0L);
+
+	return _curl_download(ftp_ctx, url, filename, local_dst, show_progress);
+}
+
+typedef struct
+{
+	const uint8_t* data;
+	size_t size;
+	size_t pos;
+} ul_read_t;
+
+static size_t read_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
+{
+	ul_read_t* r = userdata;
+	size_t len = size * nmemb;
+
+	if (len > r->size - r->pos)
+		len = r->size - r->pos;
+
+	memcpy(ptr, r->data + r->pos, len);
+	r->pos += len;
+	return len;
+}
+
+static int upload_progress(void *p, curl_off_t dltotal, curl_off_t dlnow, curl_off_t ultotal, curl_off_t ulnow)
+{
+	LOG("UL: %lld / %lld", ulnow, ultotal);
+	update_progress_bar(ulnow, ultotal, (const char*) p);
+
+	return 0;
+}
+
+/*
+ * Uploads local_file to url+filename, creating the folders it needs. The file
+ * is read into memory first: the cache can be on USB, and USB access in the
+ * middle of a transfer hangs on real hardware (see the downloads above).
+ * append: add to the end of the remote file (the index files) instead of
+ * replacing it.
+ */
+static int _ftp_upload(const char* local_file, const char* url, const char* filename, int show_progress, int append)
+{
+	char remote_url[1024];
+	ul_read_t ul = { 0 };
+	uint8_t* data;
+	size_t size;
+	CURLcode res;
+
+	if (!ftp_ctx || network_up() != HTTP_SUCCESS)
+		return HTTP_FAILED;
+
+	if (read_buffer(local_file, &data, &size) != SUCCESS)
+	{
+		LOG("Couldn't read '%s'", local_file);
+		return HTTP_FAILED;
+	}
+
+	ul.data = data;
+	ul.size = size;
+	snprintf(remote_url, sizeof(remote_url), "%s%s", url, filename);
+	LOG("Uploading %s (%d bytes) -> %s%s", local_file, (int) size, url, filename);
+
+	curl_easy_setopt(ftp_ctx, CURLOPT_URL, remote_url);
+	curl_easy_setopt(ftp_ctx, CURLOPT_UPLOAD, 1L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_APPEND, append ? 1L : 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_FTP_CREATE_MISSING_DIRS, CURLFTP_CREATE_DIR);
+	// please ignore the IP in the PASV response (a server behind NAT)
+	curl_easy_setopt(ftp_ctx, CURLOPT_FTP_SKIP_PASV_IP, 1L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_READFUNCTION, &read_callback);
+	curl_easy_setopt(ftp_ctx, CURLOPT_READDATA, &ul);
+	curl_easy_setopt(ftp_ctx, CURLOPT_INFILESIZE_LARGE, (curl_off_t) size);
+
+	if (show_progress)
+	{
+		init_progress_bar("Uploading...");
+		curl_easy_setopt(ftp_ctx, CURLOPT_XFERINFOFUNCTION, &upload_progress);
+		curl_easy_setopt(ftp_ctx, CURLOPT_XFERINFODATA, (void*) filename);
+		curl_easy_setopt(ftp_ctx, CURLOPT_NOPROGRESS, 0L);
+	}
+	else
+		curl_easy_setopt(ftp_ctx, CURLOPT_NOPROGRESS, 1L);
+
+	ftp_uploading = 1;
+	res = curl_perform(ftp_ctx);
+	ftp_uploading = 0;
+
+	// the handle is reused: back to downloads
+	curl_easy_setopt(ftp_ctx, CURLOPT_UPLOAD, 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_APPEND, 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_READDATA, NULL);
+	free(data);
+
+	if (show_progress)
+		end_progress_bar();
+
+	if (res != CURLE_OK)
+	{
+		LOG("curl_easy_perform() failed: %s", curl_easy_strerror(res));
+		return HTTP_FAILED;
+	}
+
+	return HTTP_SUCCESS;
+}
+
+int ftp_upload(const char* local_file, const char* url, const char* filename, int show_progress)
+{
+	return _ftp_upload(local_file, url, filename, show_progress, 0);
+}
+
+int ftp_append(const char* local_file, const char* url, const char* filename)
+{
+	return _ftp_upload(local_file, url, filename, 0, 1);
 }
 
 void http_end(void)

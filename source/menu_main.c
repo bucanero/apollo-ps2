@@ -16,6 +16,7 @@ extern save_list_t usb_saves;
 extern save_list_t vmc1_saves;
 extern save_list_t vmc2_saves;
 extern save_list_t online_saves;
+extern save_list_t ftp_saves;
 extern save_list_t user_backup;
 
 extern int close_app;
@@ -151,11 +152,12 @@ static code_entry_t* LoadOnlineSaveDetails(void)
 {
 	code_entry_t* centry = calloc(1, sizeof(code_entry_t));
 	char* text;
+	char url[256];
 
 	centry->name = strdup(selected_entry->title_id);
 	asprintf(&text, "%s: %s\n%s: %s\n%s: %s\n%s%s\n----- %s -----\n%s\n",
 		_("Game"), selected_entry->name, _("Title ID"), selected_entry->title_id, _("File"), selected_centry->file,
-		selected_entry->path, selected_centry->file, _("Details"), selected_centry->name + 2);    // name: icon + ' ' + description
+		url_to_display(selected_entry->path, url, sizeof(url)), selected_centry->file, _("Details"), selected_centry->name + 2);    // name: icon + ' ' + description
 
 	centry->codes = fit_details_text(text);
 	return centry;
@@ -185,6 +187,7 @@ static void SetMenu(int id)
 		case MENU_MAIN_SCREEN: //Main Menu
 		case MENU_USB_SAVES: //USB Saves Menu
 		case MENU_ONLINE_DB: //Cheats Online Menu
+		case MENU_FTP_SAVES: //FTP Server Menu
 		case MENU_USER_BACKUP: //Backup Menu
 			menu_textures[icon_png_file_index].size = 0;
 			break;
@@ -321,6 +324,27 @@ static void SetMenu(int id)
 				Draw_UserCheatsMenu_Ani(&online_saves);
 			break;
 
+		case MENU_FTP_SAVES: //FTP Server Menu
+			if (!apollo_config.ftp_url[0])
+			{
+				show_message("%s\n\n%s", _("No FTP Server URL set"), _("Set it in Settings > Set FTP Server URL"));
+				return;
+			}
+
+			// from the main menu: always the server's current backups
+			if (ftp_saves.list && menu_id == MENU_MAIN_SCREEN)
+			{
+				UnloadGameList(ftp_saves.list);
+				ftp_saves.list = NULL;
+			}
+
+			if (!ftp_saves.list && !ReloadUserSaves(&ftp_saves))
+				return;
+
+			if (apollo_config.doAni)
+				Draw_UserCheatsMenu_Ani(&ftp_saves);
+			break;
+
 		case MENU_CREDITS: //About Menu
 			if (apollo_config.doAni)
 				Draw_AboutMenu_Ani();
@@ -342,7 +366,7 @@ static void SetMenu(int id)
 		case MENU_PATCHES: //Cheat Selection Menu
 			//if entering from game list, don't keep index, otherwise keep
 			if (menu_id == MENU_USB_SAVES || menu_id == MENU_MEMCARD_SAVES || menu_id == MENU_ONLINE_DB || 
-				menu_id == MENU_PS2VMC_SAVES || menu_id == MENU_PS1VMC_SAVES)
+				menu_id == MENU_FTP_SAVES || menu_id == MENU_PS2VMC_SAVES || menu_id == MENU_PS1VMC_SAVES)
 				menu_old_sel[MENU_PATCHES] = 0;
 
 			char iconfile[256] = {0};
@@ -353,7 +377,9 @@ static void SetMenu(int id)
 				// Online database icons are downloaded to the cache once
 				if (selected_entry->flags & SAVE_FLAG_ONLINE)
 				{
-					snprintf(iconfile, sizeof(iconfile), APOLLO_LOCAL_CACHE "%s.PNG", selected_entry->title_id);
+					// FTP backups keep their own copy: the user's server, not the database
+					snprintf(iconfile, sizeof(iconfile), APOLLO_LOCAL_CACHE "%s%s.PNG",
+						(selected_entry->flags & SAVE_FLAG_FTP) ? "FTP_" : "", selected_entry->title_id);
 					if (file_exists(iconfile) != SUCCESS)
 						http_download(selected_entry->path, "icon0.png", iconfile, 1);
 				}
@@ -583,14 +609,14 @@ static void doMainMenu(void)
 {
 	// Check the pads.
 	if(ps2PadGetButtonHold(PAD_LEFT))
-		move_selection_back(MENU_CREDITS-1, 1);
+		move_selection_back(MENU_CREDITS, 1);
 
 	else if(ps2PadGetButtonHold(PAD_RIGHT))
-		move_selection_fwd(MENU_CREDITS-1, 1);
+		move_selection_fwd(MENU_CREDITS, 1);
 
 	else if (ps2PadGetButtonPressed(PAD_CROSS))
 	{
-		SetMenu(menu_sel+2);
+		SetMenu(menu_sel+1);
 		drawScene();
 		return;
 	}
@@ -1032,6 +1058,10 @@ void drawScene(void)
 
 		case MENU_ONLINE_DB: //Online Cheats Menu
 			doSaveMenu(&online_saves);
+			break;
+
+		case MENU_FTP_SAVES: //FTP Server Menu
+			doSaveMenu(&ftp_saves);
 			break;
 
 		case MENU_CREDITS: //About Menu

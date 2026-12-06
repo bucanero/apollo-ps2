@@ -54,6 +54,18 @@ menu_option_t menu_options[] = {
 		.value = &apollo_config.video_mode,
 		.callback = video_callback
 	},
+	{ .name = _i18n("Set FTP Server URL"),
+		.options = NULL,
+		.type = APP_OPTION_CALL,
+		.value = NULL,
+		.callback = ftp_url_callback
+	},
+	{ .name = _i18n("Change Online Database URL"),
+		.options = NULL,
+		.type = APP_OPTION_CALL,
+		.value = NULL,
+		.callback = db_url_callback
+	},
 	{ .name = _i18n("Check for Updates"), 
 		.options = NULL, 
 		.type = APP_OPTION_CALL, 
@@ -133,6 +145,111 @@ void clearcache_callback(int sel)
 	clean_directory(APOLLO_LOCAL_CACHE);
 
 	show_message("%s\n" APOLLO_LOCAL_CACHE, _("Local cache folder cleaned:"));
+}
+
+/*
+ * Asks for the FTP server URL (empty: no FTP backups), then tests it: the
+ * server's apollo.txt lists the users that keep backups there, like on the
+ * other Apollo platforms.
+ */
+// An empty URL restores the default database
+void db_url_callback(int sel)
+{
+	extern save_list_t online_saves;
+	char tmp[sizeof(apollo_config.save_db)];
+
+	strcpy(tmp, apollo_config.save_db);
+	if (!osk_dialog_get_text(_("Enter the Online Database URL"), tmp, sizeof(tmp)))
+		return;
+
+	if (!tmp[0])
+		strcpy(tmp, ONLINE_URL);
+
+	// leave room for the '/' (save_list_t.path)
+	if (strlen(tmp) > sizeof(tmp) - 2)
+	{
+		show_message(_("Error! The URL is too long"));
+		return;
+	}
+
+	if (tmp[strlen(tmp) - 1] != '/')
+		strcat(tmp, "/");
+
+	strcpy(apollo_config.save_db, tmp);
+
+	// the next visit to the Online Database downloads the list from the new URL
+	if (online_saves.list)
+	{
+		UnloadGameList(online_saves.list);
+		online_saves.list = NULL;
+	}
+
+	show_message("%s\n%s", _("Online database URL changed to:"), apollo_config.save_db);
+}
+
+void ftp_url_callback(int sel)
+{
+	char tmp[sizeof(apollo_config.ftp_url)];
+	char *data;
+	int ret;
+
+	strncpy(tmp, apollo_config.ftp_url[0] ? apollo_config.ftp_url : "ftp://user:pass@192.168.0.10:21/folder/", sizeof(tmp));
+	tmp[sizeof(tmp) - 1] = 0;
+	if (!osk_dialog_get_text(_("Enter the FTP server URL"), tmp, sizeof(tmp)))
+		return;
+
+	// leave room for the '/' and the user folder (save_list_t.path)
+	if (strlen(tmp) > sizeof(tmp) - sizeof(FTP_USER_FOLDER) - 1)
+	{
+		show_message(_("Error! The URL is too long"));
+		return;
+	}
+
+	if (!tmp[0])
+	{
+		apollo_config.ftp_url[0] = 0;
+		show_message(_("FTP server URL cleared"));
+		return;
+	}
+
+	if (tmp[strlen(tmp) - 1] != '/')
+		strcat(tmp, "/");
+
+	if (!network_up())
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
+	}
+
+	strcpy(apollo_config.ftp_url, tmp);
+
+	// test the connection: read the users list, and add this one if needed
+	ftp_init();
+	init_loading_screen("Testing connection...");
+	ret = ftp_download(apollo_config.ftp_url, "apollo.txt", APOLLO_LOCAL_CACHE "users.ftp", 0);
+	data = ret ? readTextFile(APOLLO_LOCAL_CACHE "users.ftp") : NULL;
+
+	if (!data || strstr(data, FTP_USER_ID) == NULL)
+	{
+		LOG("Updating users index...");
+		FILE* fp = fopen(APOLLO_LOCAL_CACHE "users.ftp", "w");
+		if (fp)
+		{
+			fprintf(fp, "; Apollo Save Tool (PS2) v" APOLLO_VERSION "\r\n" FTP_USER_ID "\r\n");
+			fclose(fp);
+		}
+
+		ret = ftp_append(APOLLO_LOCAL_CACHE "users.ftp", apollo_config.ftp_url, "apollo.txt");
+	}
+	free(data);
+	unlink_secure(APOLLO_LOCAL_CACHE "users.ftp");
+	stop_loading_screen();
+	ftp_end();
+
+	if (ret)
+		show_message("%s\n%s", _("FTP server URL changed to:"), apollo_config.ftp_url);
+	else
+		show_message("%s\n%s\n\n%s", _("Error! Couldn't connect to FTP server"), apollo_config.ftp_url, _("Check debug logs for more information"));
 }
 
 void upd_appdata_callback(int sel)

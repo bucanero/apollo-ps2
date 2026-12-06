@@ -41,7 +41,10 @@
 #define ONLINE_PATCH_URL        "https://bucanero.github.io/apollo-patches/PS2/"
 #define ONLINE_CACHE_TIMEOUT    24*3600     // 1-day local cache
 
-#define OWNER_XML_FILE          "owners.xml"
+// FTP backups: <ftp_url>FTP_USER_FOLDER{PS1,PS2}/, laid out like the online
+// database. Other platforms use their account ID here; a PS2 has none.
+#define FTP_USER_ID             "0000000000000000"
+#define FTP_USER_FOLDER         FTP_USER_ID "/"
 
 enum storage_enum
 {
@@ -80,6 +83,7 @@ enum cmd_code_enum
     CMD_EXPORT_DATA_FILE,
     CMD_IMPORT_DATA_FILE,
     CMD_DELETE_SAVE,
+    CMD_UPLOAD_SAVE,
 
 // Bulk commands
     CMD_EXPORT_SAVES,
@@ -94,6 +98,7 @@ enum cmd_code_enum
     CMD_COPY_ALL_SAVES_VMC,
     CMD_DUMP_FINGERPRINTS,
     CMD_SAVE_WEBSERVER,
+    CMD_UPLOAD_SAVES,
     CMD_DUMP_MC_PS2,
     CMD_DUMP_MC_VMC,
     CMD_DUMP_MC_PS1,
@@ -134,6 +139,7 @@ enum cmd_code_enum
 #define SAVE_FLAG_VMC           512
 #define SAVE_FLAG_PS1CARD       1024
 #define SAVE_FLAG_OFFLINE       2048
+#define SAVE_FLAG_FTP           4096    // an FTP server backup (with SAVE_FLAG_ONLINE)
 
 enum save_type_enum
 {
@@ -216,7 +222,7 @@ typedef struct save_entry
 typedef struct
 {
     list_t * list;
-    char path[128];
+    char path[256];
     char* title;
     uint8_t icon_id;
     void (*UpdatePath)(char *);
@@ -255,10 +261,19 @@ int http_init(void);
 void http_end(void);
 int http_download(const char* url, const char* filename, const char* local_dst, int show_progress);
 
+void ftp_init(void);
+void ftp_end(void);
+int ftp_download(const char* url, const char* filename, const char* local_dst, int show_progress);
+int ftp_upload(const char* local_file, const char* url, const char* filename, int show_progress);
+int ftp_append(const char* local_file, const char* url, const char* filename);
+const char* url_to_display(const char* url, char* buf, size_t size);
+int ftp_can_upload(const save_entry_t* save);
+
 int extract_7zip(const char* zip_file, const char* dest_path);
 int extract_rar(const char* rar_file, const char* dest_path);
 int extract_zip(const char* zip_file, const char* dest_path);
 int zip_directory(const char* basedir, const char* inputdir, const char* output_zipfile);
+int zip_file(const char* input_file, const char* output_zipfile);
 uint8_t* read_zip_buffer_file(const void* zip_data, size_t zip_size, const char* name, size_t* out_size);
 uint8_t* extract_psv(const char* zip_file, uint32_t* out_size);
 

@@ -10,6 +10,22 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
   - Memory Card saves: "Start local Web Server" in Bulk Save Management lists the saves in a browser, with their icons, to download as `.PSU` (PS2), `.MCS` (PS1) or a signed `.PSV` (both), and imports `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.SPS`/`.MCS`/`.PSX` files uploaded from the browser
   - USB saves: the same, with `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.MCS`/`.PSX`/`.VMC` files as they are
   - Network Tools: "Local Web Server (full system access)" browses and downloads files from `mc0:`, `mc1:`, `mass:` and the MX4SIO SD card
+* FTP Server backup
+  - Set the server in Settings > `Set FTP Server URL` (e.g. `ftp://user:pass@192.168.1.10/`)
+  - Upload a save with "Upload save backup to FTP", or several at once with "Upload selected Saves to FTP" (Bulk Save Management)
+  - The `FTP Server` menu lists the uploaded saves, to download and restore them like the Saves Database
+* On-screen keyboard
+  - Used to type URLs and other text, like on the other Apollo platforms
+  - Network Tools: "URL link Downloader" downloads a file (http, https, ftp, ftps) to the root of a storage device
+* Saves Database
+  - Press `Select` to show only PS1 or only PS2 saves (the filter is shown in the title)
+  - Settings > `Change Online Database URL`: use a custom Online Database (leave it empty to go back to the default one)
+* Translations for the new options, in all 8 languages
+
+### Misc
+
+* Upgraded to PS2SDK v2.0.0 and SDL 2.32.10 (patched for PAL video mode)
+* Text is drawn from a single font texture (atlas)
 
 ## [v1.5.0](https://github.com/bucanero/apollo-ps2/releases/tag/v1.5.0) - 2026-11-28
 

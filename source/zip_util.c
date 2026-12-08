@@ -10,6 +10,7 @@
 
 #include "saves.h"
 #include "ramcache.h"
+#include "udpfs_vfs.h"
 #include "common.h"
 
 #define UNZIP_BUF_SIZE 0x10000
@@ -196,7 +197,8 @@ static struct zip* open_zip_archive(const char* zip_file, int flags)
 	struct zip* archive;
 
 	// Cached zips in RAM (ramcache.c) are only reachable through stdio, too
-	if (strncmp(zip_file, "cdfs:", 5) != 0 && !ramcache_is_path(zip_file))
+	// and so are zips on a UDPFS server (read whole, like cdfs:)
+	if (strncmp(zip_file, "cdfs:", 5) != 0 && !ramcache_is_path(zip_file) && !udpfs_vfs_is_path(zip_file))
 		return zip_open(zip_file, flags, NULL);
 
 	if (read_buffer(zip_file, &data, &size) < 0)

@@ -168,13 +168,11 @@ static void _appendMx4sioOption(list_t* opts, const char* name, char value)
 	list_append(opts, optval);
 }
 
-// The UDPFS server is offered as a destination once it has been found (UDPFS selected as the External Saves source)
+// The UDPFS server is always offered as a destination: it is looked up (and the
+// network brought up) when the option is used, see _set_dest_path() in exec_cmd.c
 static void _appendUdpfsOption(list_t* opts, const char* name, char value)
 {
 	option_value_t* optval;
-
-	if (!udpfs_vfs_connected())
-		return;
 
 	optval = malloc(sizeof(option_value_t));
 	asprintf(&optval->name, "%s (%s)", name, UDPFS_PATH);

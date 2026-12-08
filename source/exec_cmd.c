@@ -54,6 +54,14 @@ static int _set_dest_path(char* path, int dest, const char* folder)
 
 	case STORAGE_UDPFS:
 		sprintf(path, "%s%s", UDPFS_PATH, folder);
+
+		// brings the network up and looks for the server on first use; if it isn't
+		// there the callers' own file errors follow
+		if (!udpfs_vfs_connect())
+		{
+			show_message("%s\n%s", _("UDPFS server not found."), _("Check the network and UDPFSCONFIG.DAT"));
+			return 0;
+		}
 		break;
 
 	default:

@@ -4,6 +4,10 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 
 ## [Unreleased]()
 
+---
+
+## [v2.0.0](https://github.com/bucanero/apollo-ps2/releases/tag/v2.0.0) - 2026-12-12
+
 ### Added
 
 * Local Web Server (needs the PS2 Network Adapter and DHCP; the server runs until OK is pressed)
@@ -26,6 +30,8 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 
 * Upgraded to PS2SDK v2.0.0 and SDL 2.32.10 (patched for PAL video mode)
 * Text is drawn from a single font texture (atlas)
+
+---
 
 ## [v1.5.0](https://github.com/bucanero/apollo-ps2/releases/tag/v1.5.0) - 2026-11-28
 
@@ -94,6 +100,8 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 * Background music player moved to the EE
 * The GitHub Actions workflow builds the Apollo disc image on tags and manual runs
 
+---
+
 ## [v1.0.2](https://github.com/bucanero/apollo-ps2/releases/tag/v1.0.2) - 2024-12-24
 
 ### Added
@@ -145,6 +153,8 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
     + `decompress(offset, wbits)`
     + `compress(offset)`
 
+---
+
 ## [v0.7.0](https://github.com/bucanero/apollo-ps2/releases/tag/v0.7.0) - 2024-02-03
 
 ### Added
@@ -173,6 +183,8 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
   - Add Rockstar checksum
   - Fix SaveWizard Code Type C
   - Fix `right()` on little-endian platforms
+
+---
 
 ## [v0.6.0](https://github.com/bucanero/apollo-ps2/releases/tag/v0.6.0) - 2023-07-29
 

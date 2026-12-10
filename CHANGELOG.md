@@ -10,6 +10,10 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 
 ### Added
 
+* Localization: English, Japanese, French, Spanish, German, Italian, Dutch, Portuguese and Russian
+  - Follows the console's language (System Configuration)
+  - Translations are built into the app; a `lang_xx.po` file in `mass:/APOLLO/DATA/` overrides the built-in one
+  - Translation template: `docs/translate.po`
 * Local Web Server (needs the PS2 Network Adapter and DHCP; the server runs until OK is pressed)
   - Memory Card saves: "Start local Web Server" in Bulk Save Management lists the saves in a browser, with their icons, to download as `.PSU` (PS2), `.MCS` (PS1) or a signed `.PSV` (both), and imports `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.SPS`/`.MCS`/`.PSX` files uploaded from the browser
   - USB saves: the same, with `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.MCS`/`.PSX`/`.VMC` files as they are
@@ -24,7 +28,14 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 * Saves Database
   - Press `Select` to show only PS1 or only PS2 saves (the filter is shown in the title)
   - Settings > `Change Online Database URL`: use a custom Online Database (leave it empty to go back to the default one)
-* Translations for the new options, in all 8 languages
+
+### Fixed
+
+* Network
+  - The console could hang after a few minutes with the network up (the main loop starved the network threads)
+  - DHCP is started once the network link is up, and waits up to 30 seconds for a lease, so slow routers get an address
+* Saves Database: no icon is shown when the save's icon download fails
+* PS1 saves on a Memory Card or USB drive show their own icon in the save details
 
 ### Misc
 
@@ -37,10 +48,6 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 
 ### Added
 
-* Localization: English, Japanese, French, Spanish, German, Italian, Dutch, Portuguese and Russian
-  - Follows the console's language (System Configuration)
-  - Translations are built into the app; a `lang_xx.po` file in `mass:/APOLLO/DATA/` overrides the built-in one
-  - Translation template: `docs/translate.po`
 * Network support
   - Online Database: browse and download saves over the PS2 Network Adapter (or a Slim PS2), on a network with DHCP
   - The network is only started when a download is needed

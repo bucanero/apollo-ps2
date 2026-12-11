@@ -26,6 +26,8 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=WaitSemaEx")
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=init_mx4sio_driver")
 # Cache files in RAM when there's no USB storage (see source/ramcache.c)
 set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=fopen,--wrap=stat,--wrap=remove,--wrap=unlink,--wrap=chmod,--wrap=mkdir,--wrap=open,--wrap=read,--wrap=lseek,--wrap=close")
+# udpfs:/ also needs write() and the directory calls (see source/udpfs_vfs.c)
+set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,--wrap=write,--wrap=opendir,--wrap=readdir,--wrap=closedir,--wrap=rmdir")
 
 include_directories(
   include
@@ -198,6 +200,8 @@ add_executable(${PROJECT_NAME}
   source/exec_cmd.c
   source/http.c
   source/ramcache.c
+  source/udpfs_client.c
+  source/udpfs_vfs.c
   source/libfont.c
   source/lzari.c
   source/main.c

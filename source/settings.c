@@ -13,11 +13,12 @@
 #include "common.h"
 #include "icons.h"
 #include "mx4sio.h"
+#include "udpfs_vfs.h"
 
 
 char *strcasestr(const char *, const char *);
 // New sources go last: apollo_config.storage (saved in SETTINGS.BIN) is an index into this list
-static const char* ext_src[MAX_USB_DEVICES+1] = {USB_PATH, HOST_PATH, DISC_PATH, MX4SIO_PATH, NULL};
+static const char* ext_src[MAX_USB_DEVICES+1] = {USB_PATH, HOST_PATH, DISC_PATH, MX4SIO_PATH, UDPFS_PATH, NULL};
 // Static text marked with _i18n(): translate_settings() translates it at start-up
 
 static const char* sort_opt[] = {_i18n("Disabled"), _i18n("by Name"), _i18n("by Title ID"), _i18n("by Type"), NULL};
@@ -591,6 +592,15 @@ static int read_settings_file(const char* dir, app_config_t* config)
 
 	if (config->video_mode > VIDEO_MODE_PAL)
 		config->video_mode = VIDEO_MODE_AUTO;
+
+	// SETTINGS.BIN written by a build with more External Saves sources (udpfs:/) than this one has
+	for (int n = 0; ; n++)
+		if (ext_src[n] == NULL)
+		{
+			if (config->storage >= n)
+				config->storage = 0;
+			break;
+		}
 
 	LOG("Settings loaded from %s: UserID (%08x)", filePath, config->user_id);
 	return 1;

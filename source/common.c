@@ -163,12 +163,19 @@ int copy_file(const char* input, const char* output)
     }
     while ((read == written) && (read == TMP_BUFF_SIZE));
 
+    int ret = (read == written) ? SUCCESS : FAILED;
+
+    // a short read that isn't the end of the file, or a close that can't write out the rest
+    if (ferror(fd))
+        ret = FAILED;
+
     free(buffer);
     fclose(fd);
-    fclose(fd2);
+    if (fclose(fd2) != 0)
+        ret = FAILED;
     chmod(output, 0777);
 
-    return (read - written);
+    return ret;
 }
 
 uint32_t file_crc32(const char* input)
@@ -216,7 +223,10 @@ int copy_directory(const char* startdir, const char* inputdir, const char* outpu
 			} else {
 				snprintf(out_name, sizeof(out_name), "%s%s", outputdir, &fullname[len]);
 				if (copy_file(fullname, out_name) != SUCCESS)
+				{
+					closedir(dp);
 					return FAILED;
+				}
 			}
 		}
 	}

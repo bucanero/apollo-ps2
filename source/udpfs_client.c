@@ -151,6 +151,7 @@ static uint16_t g_rx_srv_seq = 0;       /* server seq of the reply, for our ACK 
 static uint16_t g_srv_next_seq = 0;     /* next server seq expected (for a NACK) */
 static uint16_t g_tx_seq = 0;           /* our outgoing seq counter */
 static int      g_session_confirmed = 0;
+static int      g_probing = 0;          /* sending the first, harmless request of a session */
 static int      g_fail_streak = 0;
 
 static uint8_t  g_rx_apphdr[40];
@@ -375,8 +376,10 @@ static void handle_packet(const uint8_t *p, int n, uint32_t ip, uint16_t port)
          * or while there is no session at all (a late INFORM). */
         if (g_disc_waiting ? g_discovered : (g_data_port != 0))
             return;
-        if (port == 0)
+        if (n < HDR_LEN || get16(p + 2) != UDPRDMA_SVC_UDPFS || port == 0)
             return;
+        if (g_server_fixed && ip != g_server_ip)
+            return;                         /* not the configured server */
         if (!g_server_fixed) {
             if (ip == 0)
                 return;
@@ -389,6 +392,8 @@ static void handle_packet(const uint8_t *p, int n, uint32_t ip, uint16_t port)
 
     if (type != UDPRDMA_TYPE_DATA || n < HDR_LEN)
         return;
+    if (g_data_port == 0 || ip != g_server_ip || port != g_data_port)
+        return;                             /* only from the server's endpoint */
 
     dh = get32(p + 2);
     seq_ack = (int)(dh & 0xFFF);
@@ -658,6 +663,26 @@ static int send_and_wait(const void *payload, uint16_t payload_len, uint32_t tim
         new_session();
     }
 
+    /* A new session starts with a harmless request (GETSTAT "/"). The server may
+     * take our first seq 0 for a duplicate of an old session's, so that request
+     * can be sent twice (as seq 0, then seq 1): this way it can never be one that
+     * changes anything on the server (OPEN, WRITE...). */
+    if (!g_session_confirmed && !g_probing) {
+        static const uint8_t probe[6] = { UDPFS_MSG_GETSTAT_REQ, 0, 0, 0, '/', 0 };
+        uint8_t *saved_dst = g_bread_dst;
+        int saved_wait = g_wait_ack, pr;
+
+        g_bread_dst = NULL;
+        g_wait_ack = 0;
+        g_probing = 1;
+        pr = send_and_wait(probe, sizeof(probe), UDPFS_TMO_META_MS);
+        g_probing = 0;
+        g_bread_dst = saved_dst;
+        g_wait_ack = saved_wait;
+        if (pr != 0)
+            return -1;
+    }
+
     drain();
 
     this_seq = g_tx_seq;
@@ -691,16 +716,8 @@ static int send_and_wait(const void *payload, uint16_t payload_len, uint32_t tim
             if (discover(UDPFS_PROBE_MS) == 0 && g_data_port != old_port) {
                 DBG("server restarted (port %u -> %u), new session\n", (unsigned)old_port, (unsigned)g_data_port);
                 new_session();
-                this_seq = 0;
-                g_tx_seq = 1;
-                put_hdr(g_txbuf, UDPRDMA_TYPE_DATA, this_seq, 0, UDPRDMA_FLAG_FIN, 0, payload_len);
-                g_reply_seq = -1;
-                g_ack_seq = -1;
-                g_nack_seq = -1;
-                g_waiting_seq = this_seq;
-                bread_reset();
-                attempt = -1;
-                continue;
+                g_waiting_seq = -1;
+                return send_and_wait(payload, payload_len, timeout_ms);     /* probes the new session first */
             }
         }
 
@@ -708,7 +725,7 @@ static int send_and_wait(const void *payload, uint16_t payload_len, uint32_t tim
          * already seen ONE packet with seq 0 of a previous session and takes
          * our new seq 0 for a duplicate. Retry as seq 1, which it accepts in
          * that case (the requests are idempotent). */
-        if (attempt == 1 && this_seq == 0 && !g_session_confirmed && !resynced) {
+        if (attempt == 1 && this_seq == 0 && g_probing && !g_session_confirmed && !resynced) {
             this_seq = 1;
             g_tx_seq = 2;
             put_hdr(g_txbuf, UDPRDMA_TYPE_DATA, this_seq, 0, UDPRDMA_FLAG_FIN, 0, payload_len);

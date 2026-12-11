@@ -57,12 +57,10 @@
 int network_up(void);
 int init_loading_screen(const char* msg);
 void stop_loading_screen(void);
-const char* settings_get_dir(void);
 #endif
 
 #define UDPFS_FD_BASE		0x5000
 #define MAX_SLOTS			12
-#define MAX_DIRS			4
 #define RA_MIN				4096
 #define RA_MAX				32768
 #define WBUF_SIZE			32768
@@ -75,7 +73,8 @@ typedef struct
 {
 	int in_use;
 	int handle;				// server handle
-	int flags;				// UDPFS_O_* of the open
+	int flags;				// UDPFS_O_* sent to the server (never APPEND: see slot_open)
+	int append;				// opened with O_APPEND: every write goes to the end of the file
 	uint32_t pos;			// logical position (lseek is local)
 	uint32_t size;			// 0 = unknown
 	int64_t srv_pos;		// server cursor, -1 = unknown
@@ -93,15 +92,15 @@ typedef struct
 	uint32_t wpos;
 } slot_t;
 
-typedef struct
+typedef struct udir
 {
-	int in_use;
+	struct udir* next;
 	int handle;
 	struct dirent ent;
 } udir_t;
 
 static slot_t slots[MAX_SLOTS];
-static udir_t dirs[MAX_DIRS];
+static udir_t* dir_list;			// open folders (allocated one by one)
 
 // ---------------------------------------------------------------- helpers
 
@@ -304,14 +303,15 @@ static int slot_reopen(slot_t* s)
 	if (h < 0)
 		return -1;
 
-	if (!is_write(s) && s->size && st.size && st.size != s->size)
+	// (s->size 0 = unknown or empty at open; 0xFFFFFFFF = 4 GiB or more: not compared)
+	if (!is_write(s) && s->size && s->size != 0xFFFFFFFFu && (st.hisize || st.size != s->size))
 	{
 		udpfs_client_close(h);
 		return -1;
 	}
 
 	s->handle = h;
-	s->srv_pos = (s->flags & UDPFS_O_APPEND) ? -1 : 0;
+	s->srv_pos = 0;
 	return 0;
 }
 
@@ -324,7 +324,10 @@ static int slot_bread(slot_t* s, uint32_t sector, uint32_t count, void* buf)
 	if (n < 0)
 		LOG("UDPFS read: error %d at sector %u (%s)", n, (unsigned) sector, s->path);
 	if (n == -2 && slot_reopen(s) == 0)
+	{
 		n = udpfs_client_bread(s->handle, sector, count, buf);
+		s->srv_pos = -1;	// slot_reopen() left it at 0
+	}
 
 	return n;
 }
@@ -416,9 +419,7 @@ static int write_once(slot_t* s, uint32_t pos, const uint8_t* buf, int left)
 	uint64_t p;
 	int r;
 
-	if (s->flags & UDPFS_O_APPEND)
-		r = udpfs_client_lseek(s->handle, 0, 2, &p);
-	else if (s->srv_pos != (int64_t) pos)
+	if (s->srv_pos != (int64_t) pos)
 		r = udpfs_client_lseek(s->handle, (int64_t) pos, 0, &p);
 	else
 		r = 0, p = pos;
@@ -427,11 +428,10 @@ static int write_once(slot_t* s, uint32_t pos, const uint8_t* buf, int left)
 		return (r == UDPFS_E_NET) ? UDPFS_E_NET : -EIO;
 	s->srv_pos = (int64_t) p;
 
+	// The cursor is only known if the whole write was acknowledged: after a partial
+	// result the last group may have been written anyway (its WRITE_DONE got lost)
 	r = udpfs_client_write(s->handle, buf, (uint32_t) left);
-	if (r > 0)
-		s->srv_pos = (int64_t) p + r;
-	else
-		s->srv_pos = -1;
+	s->srv_pos = (r == left) ? (int64_t) p + r : -1;
 
 	return r;
 }
@@ -500,7 +500,13 @@ static int slot_flush(slot_t* s)
 	n = write_all(s, s->wpos, s->wbuf, (int) s->wlen);
 	if (n != (int) s->wlen)
 	{
-		s->wlen = 0;
+		// keep the rest: a later flush (or the close) tries again and reports the error
+		if (n > 0)
+		{
+			memmove(s->wbuf, s->wbuf + n, s->wlen - (uint32_t) n);
+			s->wpos += (uint32_t) n;
+			s->wlen -= (uint32_t) n;
+		}
 		if (n >= 0)
 			errno = EIO;
 		return -1;
@@ -522,17 +528,11 @@ static ssize_t slot_write(slot_t* s, const uint8_t* buf, size_t n)
 
 	s->rn = -1;			// the read buffer may now be stale
 
-	if (s->flags & UDPFS_O_APPEND)
-	{
-		int w = write_all(s, 0, buf, (int) n);
-
-		if (w > 0)
-		{
-			s->pos += w;
-			s->size = s->pos;
-		}
-		return w;
-	}
+	// O_APPEND is done here, not by the server: the end of the file is found once
+	// (at open) and the data is written at that fixed offset, so a repeated group
+	// can't be added twice
+	if (s->append)
+		s->pos = s->size;
 
 	// continues the buffered data?
 	if (s->wlen && s->pos != s->wpos + s->wlen && slot_flush(s) != 0)
@@ -606,6 +606,8 @@ static int flags_from_posix(int f)
 	return u;
 }
 
+static int slot_close(slot_t* s);
+
 static slot_t* slot_open(const char* name, int flags)
 {
 	char path[UDPFS_MAX_PATH];
@@ -616,6 +618,9 @@ static slot_t* slot_open(const char* name, int flags)
 	if (to_server_path(name, path) != 0)
 		return NULL;
 
+	int append = (flags & UDPFS_O_APPEND) != 0;
+
+	flags &= ~UDPFS_O_APPEND;
 	h = udpfs_client_open_ex(path, flags, 0, &st);
 
 	// A network error is not "can't open": opening for writing creates or
@@ -641,12 +646,21 @@ static slot_t* slot_open(const char* name, int flags)
 
 	s->handle = h;
 	s->flags = flags;
+	s->append = append;
 	s->size = (st.hisize == 0) ? st.size : 0xFFFFFFFFu;
 	s->srv_pos = 0;
 	strcpy(s->path, path);
 
-	if (flags & UDPFS_O_APPEND)
-		s->srv_pos = -1;
+	if (append)
+	{
+		if (st.hisize)		// the end of the file is beyond 4 GiB
+		{
+			slot_close(s);
+			errno = EFBIG;
+			return NULL;
+		}
+		s->pos = s->size;
+	}
 
 	return s;
 }
@@ -664,6 +678,10 @@ static int slot_close(slot_t* s)
 			break;
 		retry_pause();
 	}
+
+	// a file open for writing that the server never saw closed stays locked there
+	if (r == 0 && c != 0 && is_write(s))
+		r = fail(c);
 
 	slot_free(s);
 	return r;
@@ -831,7 +849,8 @@ static int getstat_server(const char* path, udpfs_stat_t* st)
 		if ((h = udpfs_client_open_ex(path, UDPFS_O_RDONLY, 0, st)) >= 0)
 		{
 			udpfs_client_close(h);
-			st->mode = (st->mode & ~UDPFS_S_IFDIR) | UDPFS_S_IFREG;
+			if (!(st->mode & UDPFS_S_IFDIR))
+				st->mode |= UDPFS_S_IFREG;
 			return 0;
 		}
 		if (h != UDPFS_E_NET && (h = udpfs_client_open_ex(path, UDPFS_O_RDONLY, 1, st)) >= 0)
@@ -861,6 +880,16 @@ int udpfs_vfs_stat(const char* name, struct stat* out)
 		out->st_mode = S_IFDIR | 0777;
 		return 0;
 	}
+
+	for (int i = 0; i < MAX_SLOTS; i++)
+		if (slots[i].in_use && is_write(&slots[i]) && strcmp(slots[i].path, path) == 0)
+		{
+			memset(out, 0, sizeof(*out));
+			out->st_mode = S_IFREG | 0666;
+			out->st_nlink = 1;
+			out->st_size = (slots[i].size == 0xFFFFFFFFu) ? 0 : (off_t) slots[i].size;
+			return 0;
+		}
 
 	if ((r = getstat_server(path, &st)) != 0)
 		return fail(r);
@@ -909,30 +938,34 @@ static DIR* udpfs_opendir(const char* name)
 	if (to_server_path(name, path) != 0)
 		return NULL;
 
-	for (int i = 0; i < MAX_DIRS; i++)
-		if (!dirs[i].in_use)
-		{
-			if ((h = udpfs_client_open_ex(path, UDPFS_O_RDONLY, 1, &st)) < 0)
-			{
-				fail(h);
-				return NULL;
-			}
+	udir_t* u = calloc(1, sizeof(udir_t));
 
-			memset(&dirs[i], 0, sizeof(udir_t));
-			dirs[i].in_use = 1;
-			dirs[i].handle = h;
-			return (DIR*) &dirs[i];
-		}
+	if (!u)
+	{
+		errno = ENOMEM;
+		return NULL;
+	}
 
-	errno = EMFILE;
-	return NULL;
+	if ((h = udpfs_client_open_ex(path, UDPFS_O_RDONLY, 1, &st)) < 0)
+	{
+		free(u);
+		fail(h);
+		return NULL;
+	}
+
+	u->handle = h;
+	u->next = dir_list;
+	dir_list = u;
+	return (DIR*) u;
 }
 
 static udir_t* is_udir(DIR* d)
 {
-	udir_t* u = (udir_t*) d;
+	for (udir_t* u = dir_list; u; u = u->next)
+		if ((DIR*) u == d)
+			return u;
 
-	return (u >= dirs && u < dirs + MAX_DIRS && u->in_use) ? u : NULL;
+	return NULL;
 }
 
 static struct dirent* udpfs_readdir(udir_t* u)
@@ -957,16 +990,29 @@ static struct dirent* udpfs_readdir(udir_t* u)
 
 static int udpfs_closedir(udir_t* u)
 {
+	udir_t** pp = &dir_list;
+
 	udpfs_client_close(u->handle);
-	u->in_use = 0;
+	while (*pp && *pp != u)
+		pp = &(*pp)->next;
+	if (*pp)
+		*pp = u->next;
+	free(u);
 	return 0;
 }
+
+#ifdef UDPFS_HOST
+// host tests
+DIR* udpfs_test_opendir(const char* path) { return udpfs_opendir(path); }
+struct dirent* udpfs_test_readdir(DIR* d) { udir_t* u = is_udir(d); return u ? udpfs_readdir(u) : NULL; }
+int udpfs_test_closedir(DIR* d) { udir_t* u = is_udir(d); return u ? udpfs_closedir(u) : -1; }
+#endif
 
 // ---------------------------------------------------------------- --wrap: calls that only we handle
 // (fopen, stat, remove, unlink, chmod, mkdir, open, read, lseek and close are wrapped
 // in ramcache.c, which sends udpfs: paths here)
 
-#if !defined(UDPFS_HOST) && defined(UDPFS_WRAP_DIRS)
+#ifndef UDPFS_HOST
 DIR* __real_opendir(const char* path);
 struct dirent* __real_readdir(DIR* d);
 int __real_closedir(DIR* d);

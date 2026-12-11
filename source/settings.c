@@ -519,12 +519,6 @@ void log_startup(void)
 	LOG("Settings folder: %s", settings_dir);
 }
 
-// Apollo's settings folder ("mc0:/APOLLO-99PS2/" or where it was launched from); UDPFSCONFIG.DAT lives here
-const char* settings_get_dir(void)
-{
-	return settings_dir;
-}
-
 // The Memory Card save icon only goes in Apollo's own folder, not a shared one (APPS/, BOOT/...)
 static int settings_need_icons(void)
 {

@@ -64,10 +64,10 @@ void stop_loading_screen(void);
 #define RA_MIN				4096
 #define RA_MAX				32768
 #define WBUF_SIZE			32768
-#define WRITE_RETRY_MAX		40
-#define WRITE_RETRY_MS		250
-#define CLOSE_RETRY_MAX		20
-#define OPEN_RETRY_MAX		32
+#define RETRY_MS			250			// pause between repeated attempts
+#define WRITE_BUDGET_MS		10000		// how long a write (or an open for writing) waits for the server
+#define CLOSE_BUDGET_MS		5000
+#define DOWN_WINDOW_MS		15000		// after a failure, the next operations fail at once for this long
 
 typedef struct
 {
@@ -137,6 +137,28 @@ static int to_server_path(const char* name, char* out)
 }
 
 // server result -> errno
+// Network state. When the server stops answering, the first operation waits
+// (WRITE_BUDGET_MS), the following ones fail at once: a copy of many files
+// must not wait for each one in turn.
+static int g_down;
+static uint32_t g_down_until;
+
+static int net_is_down(void)
+{
+	return g_down && (int32_t) (udpfs_client_ticks_ms() - g_down_until) < 0;
+}
+
+static void net_mark_down(void)
+{
+	g_down = 1;
+	g_down_until = udpfs_client_ticks_ms() + DOWN_WINDOW_MS;
+}
+
+static void net_mark_up(void)
+{
+	g_down = 0;
+}
+
 static int fail(int r)
 {
 	if (r == UDPFS_E_NET || r == -1)
@@ -151,7 +173,7 @@ static int fail(int r)
 
 static void retry_pause(void)
 {
-	usleep(WRITE_RETRY_MS * 1000);
+	usleep(RETRY_MS * 1000);
 }
 
 // PS2 time (JST): 0, sec, min, hour, day, month, year(16 bits) -> seconds since 1970 (UTC)
@@ -318,11 +340,20 @@ static int slot_reopen(slot_t* s)
 // BREAD, reopening once if the server answers that the handle is not valid
 static int slot_bread(slot_t* s, uint32_t sector, uint32_t count, void* buf)
 {
-	int n = udpfs_client_bread(s->handle, sector, count, buf);
+	int n;
+
+	if (net_is_down())
+		return -1;
+
+	n = udpfs_client_bread(s->handle, sector, count, buf);
 
 	s->srv_pos = -1;	// BREAD doesn't say where the server cursor ends up
 	if (n < 0)
 		LOG("UDPFS read: error %d at sector %u (%s)", n, (unsigned) sector, s->path);
+	if (n == -1)
+		net_mark_down();
+	else if (n >= 0)
+		net_mark_up();
 	if (n == -2 && slot_reopen(s) == 0)
 	{
 		n = udpfs_client_bread(s->handle, sector, count, buf);
@@ -440,7 +471,14 @@ static int write_once(slot_t* s, uint32_t pos, const uint8_t* buf, int left)
 // (fewer if the retries ran out), or -1 (errno set) if nothing was.
 static int write_all(slot_t* s, uint32_t pos, const uint8_t* buf, int size)
 {
-	int total = 0, fails = 0, reopens = 0, need_reopen = 0, r = 0;
+	int total = 0, reopens = 0, need_reopen = 0, r = 0;
+	uint32_t since = udpfs_client_ticks_ms();		// last time something got through
+
+	if (net_is_down())
+	{
+		errno = EIO;
+		return -1;
+	}
 
 	while (total < size)
 	{
@@ -448,8 +486,11 @@ static int write_all(slot_t* s, uint32_t pos, const uint8_t* buf, int size)
 		{
 			if (slot_reopen(s) == 0)
 				need_reopen = 0;
-			else if (++fails > WRITE_RETRY_MAX)
+			else if (udpfs_client_ticks_ms() - since > WRITE_BUDGET_MS)
+			{
+				r = UDPFS_E_NET;
 				break;
+			}
 			else
 			{
 				retry_pause();
@@ -461,7 +502,8 @@ static int write_all(slot_t* s, uint32_t pos, const uint8_t* buf, int size)
 		if (r > 0)
 		{
 			total += r;
-			fails = 0;
+			since = udpfs_client_ticks_ms();
+			net_mark_up();
 			continue;
 		}
 		if (r == 0)
@@ -469,8 +511,8 @@ static int write_all(slot_t* s, uint32_t pos, const uint8_t* buf, int size)
 
 		if (r == UDPFS_E_NET)
 		{
-			LOG("UDPFS write: no reply (%d/%d) %s", fails + 1, WRITE_RETRY_MAX, s->path);
-			if (++fails > WRITE_RETRY_MAX)
+			LOG("UDPFS write: no reply, waiting (%s)", s->path);
+			if (udpfs_client_ticks_ms() - since > WRITE_BUDGET_MS)
 				break;
 			retry_pause();
 		}
@@ -483,6 +525,9 @@ static int write_all(slot_t* s, uint32_t pos, const uint8_t* buf, int size)
 		else
 			break;		// a real server error (disk full, ...)
 	}
+
+	if (r == UDPFS_E_NET)
+		net_mark_down();
 
 	if (total > 0)
 		return total;
@@ -613,7 +658,7 @@ static slot_t* slot_open(const char* name, int flags)
 	char path[UDPFS_MAX_PATH];
 	udpfs_stat_t st;
 	slot_t* s;
-	int h, i;
+	int h;
 
 	if (to_server_path(name, path) != 0)
 		return NULL;
@@ -621,16 +666,31 @@ static slot_t* slot_open(const char* name, int flags)
 	int append = (flags & UDPFS_O_APPEND) != 0;
 
 	flags &= ~UDPFS_O_APPEND;
+	if (net_is_down())
+	{
+		errno = EIO;
+		return NULL;
+	}
+
 	h = udpfs_client_open_ex(path, flags, 0, &st);
 
 	// A network error is not "can't open": opening for writing creates or
 	// truncates the file, so wait for the server before giving up. Reading fails at once.
 	if (h == UDPFS_E_NET && (flags & UDPFS_O_ACCMODE) != UDPFS_O_RDONLY)
-		for (i = 0; i < OPEN_RETRY_MAX && h == UDPFS_E_NET; i++)
+	{
+		uint32_t t0 = udpfs_client_ticks_ms();
+
+		while (h == UDPFS_E_NET && udpfs_client_ticks_ms() - t0 < WRITE_BUDGET_MS)
 		{
 			retry_pause();
 			h = udpfs_client_open_ex(path, flags, 0, &st);
 		}
+	}
+
+	if (h == UDPFS_E_NET)
+		net_mark_down();
+	else
+		net_mark_up();
 
 	if (h < 0)
 	{
@@ -667,17 +727,22 @@ static slot_t* slot_open(const char* name, int flags)
 
 static int slot_close(slot_t* s)
 {
-	int r = slot_flush(s), i, c;
+	int r = slot_flush(s), c;
 
 	// The server must see the CLOSE before the next OPEN of the same file (it
 	// refuses a read open on a file still open for writing)
-	for (i = 0;; i++)
+	uint32_t t0 = udpfs_client_ticks_ms();
+
+	for (;;)
 	{
 		c = udpfs_client_close(s->handle);
-		if (c != -1 || !is_write(s) || i >= CLOSE_RETRY_MAX)
+		if (c != -1 || !is_write(s) || r != 0 || net_is_down() ||
+			udpfs_client_ticks_ms() - t0 > CLOSE_BUDGET_MS)
 			break;
 		retry_pause();
 	}
+	if (c == -1)
+		net_mark_down();
 
 	// a file open for writing that the server never saw closed stays locked there
 	if (r == 0 && c != 0 && is_write(s))

@@ -182,6 +182,11 @@ static uint32_t now_ms(void)
     return (uint32_t)tv.tv_sec * 1000u + (uint32_t)(tv.tv_usec / 1000);
 }
 
+uint32_t udpfs_client_ticks_ms(void)
+{
+    return now_ms();
+}
+
 static void put16(uint8_t *b, uint16_t v) { b[0] = (uint8_t)v; b[1] = (uint8_t)(v >> 8); }
 static void put32(uint8_t *b, uint32_t v) { put16(b, (uint16_t)v); put16(b + 2, (uint16_t)(v >> 16)); }
 static uint16_t get16(const uint8_t *b) { return (uint16_t)(b[0] | (b[1] << 8)); }

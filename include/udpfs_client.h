@@ -64,6 +64,9 @@ void udpfs_client_shutdown(void);
 /* 1 if a server session is established. */
 int udpfs_client_is_ready(void);
 
+/* Milliseconds from a clock that keeps running (wraps around) */
+uint32_t udpfs_client_ticks_ms(void);
+
 /* Server address in use (host order), 0 if unknown. */
 uint32_t udpfs_client_server_ip(void);
 

@@ -1,6 +1,7 @@
 #include <unistd.h>
 #include <string.h>
 
+#include "lan_host.h"
 #include "saves.h"
 #include "menu.h"
 #include "menu_gui.h"
@@ -192,6 +193,16 @@ static void SetMenu(int id)
 		case MENU_MAIN_SCREEN: //Main Menu
 		case MENU_USB_SAVES: //USB Saves Menu
 		case MENU_ONLINE_DB: //Cheats Online Menu
+			// leaving a LAN host: the next visit asks for the database again
+			if (lan_db_url[0] && id == MENU_MAIN_SCREEN)
+			{
+				lan_db_url[0] = 0;
+				UnloadGameList(online_saves.list);
+				online_saves.list = NULL;
+			}
+			menu_textures[icon_png_file_index].size = 0;
+			break;
+
 		case MENU_FTP_SAVES: //FTP Server Menu
 		case MENU_USER_BACKUP: //Backup Menu
 			menu_textures[icon_png_file_index].size = 0;
@@ -970,6 +981,30 @@ static void doSaveDetailsMenu(void)
 	Draw_CheatsMenu_View(selected_entry->name);
 }
 
+static void openLanHost(void)
+{
+	if (online_saves.list)
+	{
+		UnloadGameList(online_saves.list);
+		online_saves.list = NULL;
+	}
+
+	SetMenu(MENU_ONLINE_DB);
+
+	// the host's lists couldn't be read: stay here
+	if (menu_id != MENU_ONLINE_DB)
+	{
+		lan_db_url[0] = 0;
+		return;
+	}
+
+	// SetMenu() only records where a menu was opened from when that isn't the
+	// menu it was opened from itself: opened here, from the patch menu, the
+	// Online DB would never be recorded as the games' menu, and leaving a game
+	// would come back here. Its own way back is the main screen anyway.
+	last_menu_id[MENU_ONLINE_DB] = MENU_MAIN_SCREEN;
+}
+
 static void doPatchMenu(void)
 {
 	// Check the pads.
@@ -990,6 +1025,14 @@ static void doPatchMenu(void)
 
 		if (selected_centry->type == PATCH_COMMAND)
 			execCodeCommand(selected_centry, selected_centry->codes);
+
+		// "Find saves on LAN" picked a host: browse it in the save database menu
+		if (lan_connect_request)
+		{
+			lan_connect_request = 0;
+			openLanHost();
+			return;
+		}
 
 		if (selected_centry->activated)
 		{

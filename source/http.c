@@ -177,6 +177,17 @@ int network_get_ip(char* ip, size_t len)
 	return 1;
 }
 
+int network_get_netmask(char* mask, size_t len)
+{
+	t_ip_info ip_info;
+
+	if (net_state != NET_STATE_UP || ps2ip_getconfig("sm0", &ip_info) < 0)
+		return 0;
+
+	snprintf(mask, len, "%s", inet_ntoa(ip_info.netmask));
+	return 1;
+}
+
 int http_init(void)
 {
 	// The network itself is only brought up when it's first needed

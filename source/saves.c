@@ -1169,6 +1169,12 @@ int ReadVmc2Codes(save_entry_t * save)
 	return list_count(save->codes);
 }
 
+// The official online database's lists are cached for a day (ONLINE_CACHE_TIMEOUT)
+static int is_official_db(const char* url)
+{
+	return (strncmp(url, ONLINE_URL, strlen(ONLINE_URL)) == 0);
+}
+
 // Downloads url+file to a cache path, unless it's cached and less than a day old
 static int _cache_online_file(const char* url, const char* file, const char* path, int show_progress)
 {
@@ -1191,6 +1197,13 @@ int ReadDatabaseSaves(save_entry_t * game)
 	if (game->flags & SAVE_FLAG_FTP)
 	{
 		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "FTP_%s.txt", game->title_id);
+		if (!http_download(game->path, "saves.txt", path, 1))
+			return 0;
+	}
+	// Other online databases (a LAN host, a custom URL): always the current saves.txt
+	else if ((game->flags & SAVE_FLAG_ONLINE) && !is_official_db(game->path))
+	{
+		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "URL_%s.txt", game->title_id);
 		if (!http_download(game->path, "saves.txt", path, 1))
 			return 0;
 	}
@@ -1282,6 +1295,10 @@ int ReadBackupCodes(save_entry_t * bup)
 		cmd->options = _createExtOptions(1, _("Download to Storage"), CMD_URL_DOWNLOAD);
 		list_append(bup->codes, cmd);
 		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
+		list_append(bup->codes, cmd);
+		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Share saves on LAN (host)"), CMD_NET_LAN_HOST);
+		list_append(bup->codes, cmd);
+		cmd = _createIconCode(PATCH_COMMAND, CHAR_ICON_NET, _("Find saves on LAN (connect to a host)"), CMD_NET_LAN_CONNECT);
 		list_append(bup->codes, cmd);
 		return list_count(bup->codes);
 /*
@@ -1991,11 +2008,14 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 	char path[256];
 	struct stat stats;
 
-	snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.txt", flag);
+	// Other databases (FTP, a LAN host, a custom URL) get their own file
+	int official = is_official_db(urlPath);
+
+	snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.%s", flag, official ? "txt" : "url");
 
 	// re-download if missing, empty (a download cut short by a reset), or +1 day old.
-	// FTP backups change with every upload: always re-download.
-	if ((flag & SAVE_FLAG_FTP) || strcmp(apollo_config.save_db, ONLINE_URL) != 0 ||
+	// FTP backups change with every upload, and others aren't cached: always re-download.
+	if ((flag & SAVE_FLAG_FTP) || !official ||
 		stat(path, &stats) != 0 || stats.st_size <= 0 ||
 		(stats.st_mtime + ONLINE_CACHE_TIMEOUT) < time(NULL))
 	{

@@ -17,6 +17,7 @@
 #include <mini18n.h>
 #include <rom0_info.h>
 
+#include "lan_host.h"
 #include "saves.h"
 #include "ramcache.h"
 #include "mx4sio.h"
@@ -489,6 +490,13 @@ void update_db_path(char* path)
 	const char* labels[countof(local_db) + 2];
 	const char* paths[countof(local_db) + 1];
 	int count = 0, sel;
+
+	// connected to a LAN host ("Find saves on LAN"): no need to ask
+	if (lan_db_url[0])
+	{
+		strcpy(path, lan_db_url);
+		return;
+	}
 
 	for (int i = 0; i < countof(local_db); i++)
 	{

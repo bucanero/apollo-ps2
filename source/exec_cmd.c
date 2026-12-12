@@ -16,6 +16,7 @@
 #include "mx4sio.h"
 #include "ps2icon.h"
 #include "web.h"
+#include "lan_host.h"
 
 // svpng() writes the PNG to memory (SVPNG_SIZE bytes)
 #define SVPNG_OUTPUT uint8_t** png
@@ -397,8 +398,6 @@ static void extractArchive(const char* file_path)
 #define FTP_TMP_SFV		APOLLO_LOCAL_CACHE "sfv.ftp"
 #define FTP_TMP_ICON	APOLLO_LOCAL_CACHE "icon.ftp"
 
-static uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len);
-
 // The saves that can be uploaded: the ones with a .PSV export
 int ftp_can_upload(const save_entry_t* save)
 {
@@ -692,7 +691,7 @@ static int web_save_has_icon(const save_entry_t* item)
 // The save's icon as a malloc'd PNG, or NULL: PS2 saves get the 3D model
 // rendered like in the save list, PS1 saves their 16x16 icon. lock (if any) is
 // held while the save is read.
-static uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len)
+uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len)
 {
 	uint8_t iconsys[PS2ICON_SYS_SIZE], hdr[0x100];
 	uint8_t *data = NULL, *rgba = NULL, *out, *p;
@@ -904,7 +903,7 @@ static int web_saves_index(const web_saves_t* web, web_response_t* res)
 // http://ps2-ip:8080/mcs/<n>/<name>.mcs   PS1 save <n> as .MCS
 // http://ps2-ip:8080/psv/<n>/<name>.PSV   memory card save <n> or PS1 save <n> as a signed .PSV (PS3 name)
 // http://ps2-ip:8080/file/<n>/<name>      save file <n> (USB: .PSU, .PSV, .MAX, ...) as it is
-// http://ps2-ip:8080/ico/<n>/icon.png     save <n>'s icon
+// http://ps2-ip:8080/icon/<n>/icon0.png   save <n>'s icon
 // POST http://ps2-ip:8080/upload          save files to import (memory card lists only)
 static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_data)
 {
@@ -927,7 +926,7 @@ static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_da
 		(item = list_get_item(web->list, id)) == NULL || web_save_kinds(item) == NULL)
 		return 0;
 
-	if (strcmp(want, "ico") == 0)
+	if (strcmp(want, "icon") == 0)
 		return web_save_icon(item, res);
 
 	if (!web_save_has_kind(item, want))
@@ -1100,6 +1099,129 @@ static void copyAllSavesUSB(const save_entry_t* save, int dev, int all)
 
 	end_progress_bar();
 	show_message("%d/%d %s\n%s", done, done+err_count, _("Saves copied to:"), dst_path);
+}
+
+static void* ps2_host_callback(int id, uint32_t* size);
+
+static void hostSavesLAN(void)
+{
+	char ip[16] = "", sys_name[64];
+	int ps2, ps1, ok;
+
+	if (!network_up())
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
+	}
+	network_get_ip(ip, sizeof(ip));
+
+	// the PS2 has no system name: empty, unless the host callback gets one
+	snprintf(sys_name, sizeof(sys_name), "%s", (char*) ps2_host_callback(APOLLO_HOST_SYS_NAME, NULL));
+
+	init_loading_screen("Reading saves...");
+	ok = lan_host_start(sys_name);
+	stop_loading_screen();
+
+	if (!ok)
+	{
+		show_message(_("Error starting Web Server!"));
+		return;
+	}
+
+	lan_host_count(&ps2, &ps1);
+	LOG("LAN host on http://%s:8080/db/", ip);
+	show_message("%s\nhttp://%s:8080/db/\n\nPS2: %d  PS1: %d\n\n%s\n%s",
+		_("Sharing saves on the LAN. Online DB URL:"), ip, ps2, ps1,
+		_("Other Apollo apps can find this system with \"Find saves on LAN\"."), _("Press OK to stop the Server."));
+
+	init_loading_screen("Stopping server...");
+	lan_host_stop();
+	stop_loading_screen();
+}
+
+#define LAN_MAX_HOSTS   8
+
+// Finds the Apollo hosts on the LAN and lets the user pick one. The menu then
+// opens the save database on that host (see lan_connect_request).
+static void connectLAN(void)
+{
+	lan_disc_host_t hosts[LAN_MAX_HOSTS];
+	char labels[LAN_MAX_HOSTS][96];
+	const char* opts[LAN_MAX_HOSTS + 1];
+	char sys_name[64], url[256];
+	int n, sel, ok;
+
+	if (!network_up())
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
+	}
+
+	snprintf(sys_name, sizeof(sys_name), "%s", (char*) ps2_host_callback(APOLLO_HOST_SYS_NAME, NULL));
+
+	init_loading_screen("Searching for hosts...");
+	n = lan_find_hosts(sys_name, hosts, LAN_MAX_HOSTS);
+	stop_loading_screen();
+
+	if (n < 0)
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
+	}
+
+	if (n == 0)
+	{
+		show_message("%s\n%s", _("No Apollo hosts found on the LAN."), _("Start \"Share saves on LAN\" on the other system, and try again."));
+		return;
+	}
+
+	for (int i = 0; i < n; i++)
+	{
+		char name[48] = "", plat[8] = "?";
+
+		lan_disc_get_field(hosts[i].info, "name", name, sizeof(name));
+		lan_disc_get_field(hosts[i].info, "plat", plat, sizeof(plat));
+		LOG("[LAN client] %s: %s", hosts[i].ip, hosts[i].info);
+
+		if (name[0])
+			snprintf(labels[i], sizeof(labels[i]), "%s - %.28s (%s)", hosts[i].ip, name, plat);
+		else
+			snprintf(labels[i], sizeof(labels[i]), "%s (%s)", hosts[i].ip, plat);
+		opts[i] = labels[i];
+	}
+	opts[n] = NULL;
+
+	sel = show_multi_dialog(opts, _("Select a host"));
+	if (sel < 0)
+		return;
+
+	if (!lan_host_url(&hosts[sel], url, sizeof(url)) || strlen(url) >= sizeof(lan_db_url))
+		return;
+
+	// a system that answers discovery may still not serve saves (another
+	// program on the port, a firewall): check before leaving this menu
+	init_loading_screen("Connecting...");
+	{
+		char port[8] = "8080";
+
+		// a short TCP connect first: some systems' HTTP downloads can't time
+		// out while connecting (PS3: curl's sockets stay blocking)
+		lan_disc_get_field(hosts[sel].info, "port", port, sizeof(port));
+		ok = lan_disc_tcp_check(hosts[sel].ip, atoi(port), 3000) &&
+			http_download(url, "", APOLLO_LOCAL_CACHE "lanhost.html", 0);
+	}
+	stop_loading_screen();
+	unlink_secure(APOLLO_LOCAL_CACHE "lanhost.html");
+
+	if (!ok)
+	{
+		show_message("%s\n%s", _("Error! The host isn't answering:"), url);
+		return;
+	}
+
+	LOG("[LAN client] connecting to %s", url);
+	strcpy(lan_db_url, url);
+	lan_connect_request = 1;
 }
 
 static void* ps2_host_callback(int id, uint32_t* size)
@@ -1953,6 +2075,16 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 				enableWebServer(web_simple_handler, NULL, WEB_SERVER_PORT);
 				web_set_root_devices(NULL);
 			}
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_HOST:
+			hostSavesLAN();
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_CONNECT:
+			connectLAN();
 			code->activated = 0;
 			break;
 		default:

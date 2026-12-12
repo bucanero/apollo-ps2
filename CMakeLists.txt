@@ -224,6 +224,7 @@ add_executable(${PROJECT_NAME}
   source/psv_resign.c
   source/sjis.c
   source/zip_util.c
+  source/lan_host.c
 )
 
 target_link_libraries(${PROJECT_NAME}

@@ -4,14 +4,9 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 
 ## [Unreleased]()
 
-### Added
+---
 
-* Local Web Server (needs the PS2 Network Adapter and DHCP; the server runs until OK is pressed)
-  - Memory Card saves: "Start local Web Server" in Bulk Save Management lists the saves in a browser, with their icons, to download as `.PSU` (PS2), `.MCS` (PS1) or a signed `.PSV` (both), and imports `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.SPS`/`.MCS`/`.PSX` files uploaded from the browser
-  - USB saves: the same, with `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.MCS`/`.PSX`/`.VMC` files as they are
-  - Network Tools: "Local Web Server (full system access)" browses and downloads files from `mc0:`, `mc1:`, `mass:` and the MX4SIO SD card
-
-## [v1.5.0](https://github.com/bucanero/apollo-ps2/releases/tag/v1.5.0) - 2026-11-28
+## [v2.0.0](https://github.com/bucanero/apollo-ps2/releases/tag/v2.0.0) - 2026-12-12
 
 ### Added
 
@@ -19,6 +14,40 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
   - Follows the console's language (System Configuration)
   - Translations are built into the app; a `lang_xx.po` file in `mass:/APOLLO/DATA/` overrides the built-in one
   - Translation template: `docs/translate.po`
+* Local Web Server (needs the PS2 Network Adapter and DHCP; the server runs until OK is pressed)
+  - Memory Card saves: "Start local Web Server" in Bulk Save Management lists the saves in a browser, with their icons, to download as `.PSU` (PS2), `.MCS` (PS1) or a signed `.PSV` (both), and imports `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.SPS`/`.MCS`/`.PSX` files uploaded from the browser
+  - USB saves: the same, with `.PSU`/`.PSV`/`.MAX`/`.CBS`/`.XPS`/`.MCS`/`.PSX`/`.VMC` files as they are
+  - Network Tools: "Local Web Server (full system access)" browses and downloads files from `mc0:`, `mc1:`, `mass:` and the MX4SIO SD card
+* FTP Server backup
+  - Set the server in Settings > `Set FTP Server URL` (e.g. `ftp://user:pass@192.168.1.10/`)
+  - Upload a save with "Upload save backup to FTP", or several at once with "Upload selected Saves to FTP" (Bulk Save Management)
+  - The `FTP Server` menu lists the uploaded saves, to download and restore them like the Saves Database
+* On-screen keyboard
+  - Used to type URLs and other text, like on the other Apollo platforms
+  - Network Tools: "URL link Downloader" downloads a file (http, https, ftp, ftps) to the root of a storage device
+* Saves Database
+  - Press `Select` to show only PS1 or only PS2 saves (the filter is shown in the title)
+  - Settings > `Change Online Database URL`: use a custom Online Database (leave it empty to go back to the default one)
+
+### Fixed
+
+* Network
+  - The console could hang after a few minutes with the network up (the main loop starved the network threads)
+  - DHCP is started once the network link is up, and waits up to 30 seconds for a lease, so slow routers get an address
+* Saves Database: no icon is shown when the save's icon download fails
+* PS1 saves on a Memory Card or USB drive show their own icon in the save details
+
+### Misc
+
+* Upgraded to PS2SDK v2.0.0 and SDL 2.32.10 (patched for PAL video mode)
+* Text is drawn from a single font texture (atlas)
+
+---
+
+## [v1.5.0](https://github.com/bucanero/apollo-ps2/releases/tag/v1.5.0) - 2026-11-28
+
+### Added
+
 * Network support
   - Online Database: browse and download saves over the PS2 Network Adapter (or a Slim PS2), on a network with DHCP
   - The network is only started when a download is needed
@@ -78,6 +107,8 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 * Background music player moved to the EE
 * The GitHub Actions workflow builds the Apollo disc image on tags and manual runs
 
+---
+
 ## [v1.0.2](https://github.com/bucanero/apollo-ps2/releases/tag/v1.0.2) - 2024-12-24
 
 ### Added
@@ -129,6 +160,8 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
     + `decompress(offset, wbits)`
     + `compress(offset)`
 
+---
+
 ## [v0.7.0](https://github.com/bucanero/apollo-ps2/releases/tag/v0.7.0) - 2024-02-03
 
 ### Added
@@ -157,6 +190,8 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
   - Add Rockstar checksum
   - Fix SaveWizard Code Type C
   - Fix `right()` on little-endian platforms
+
+---
 
 ## [v0.6.0](https://github.com/bucanero/apollo-ps2/releases/tag/v0.6.0) - 2023-07-29
 

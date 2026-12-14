@@ -40,7 +40,6 @@
 #include <lan_discovery.h>
 #include "lan_host.h"
 
-#define LAN_HOST_PORT       8080
 #define LAN_HOST_ZIP        APOLLO_LOCAL_CACHE "lanhost.zip"
 
 // Apollo's discovery protocol (dbglogger's lan_discovery.h), set before every
@@ -629,4 +628,21 @@ int lan_host_url(const lan_disc_host_t* h, char* url, size_t len)
 	lan_disc_get_field(h->info, "db", db, sizeof(db));
 
 	return snprintf(url, len, "http://%s:%s%s%s", h->ip, port, (db[0] == '/') ? "" : "/", db) < (int) len;
+}
+
+int lan_local_ip(char* ip, size_t len)
+{
+	return network_get_ip(ip, len);
+}
+
+int lan_host_url_ip(const char* ip, char* url, size_t len)
+{
+	unsigned int a, b, c, d;
+	char extra;
+
+	// four numbers, nothing after them but spaces
+	if (sscanf(ip, "%u.%u.%u.%u %c", &a, &b, &c, &d, &extra) != 4 || a > 255 || b > 255 || c > 255 || d > 255)
+		return 0;
+
+	return snprintf(url, len, "http://%u.%u.%u.%u:%d/db/", a, b, c, d, LAN_HOST_PORT) < (int) len;
 }

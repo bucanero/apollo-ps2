@@ -1026,7 +1026,7 @@ static void doPatchMenu(void)
 		if (selected_centry->type == PATCH_COMMAND)
 			execCodeCommand(selected_centry, selected_centry->codes);
 
-		// "Find saves on LAN" picked a host: browse it in the save database menu
+		// "LAN Save Sharing: Connect to a host" picked a host: browse it in the save database menu
 		if (lan_connect_request)
 		{
 			lan_connect_request = 0;

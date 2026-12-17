@@ -491,7 +491,7 @@ void update_db_path(char* path)
 	const char* paths[countof(local_db) + 1];
 	int count = 0, sel;
 
-	// connected to a LAN host ("Find saves on LAN"): no need to ask
+	// connected to a LAN host ("LAN Save Sharing: Connect to a host"): no need to ask
 	if (lan_db_url[0])
 	{
 		strcpy(path, lan_db_url);

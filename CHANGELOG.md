@@ -14,6 +14,10 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
   - "LAN Save Sharing: Start host mode" shares this system's PS2 and PS1 saves (Memory Cards, virtual memory cards and saves on USB) with the other Apollo apps, and shows the host's IP address
   - "LAN Save Sharing: Connect to a host" finds the hosts on the network, and lists the host's PS2 and PS1 saves to download, like the Online Database
 
+### Fixed
+
+* Memory Card saves exported to `.zip` had every file stored as an empty folder
+
 ### Misc
 
 * Add missing translation strings (LAN Save Sharing, FTP Server, Settings)

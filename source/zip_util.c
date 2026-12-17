@@ -41,7 +41,9 @@ void walk_zip_directory(const char* startdir, const char* inputdir, struct zip *
 		if ((strcmp(dirp->d_name, ".")  != 0) && (strcmp(dirp->d_name, "..") != 0)) {
 			snprintf(fullname, sizeof(fullname), "%s%s", inputdir, dirp->d_name);
 
-			if (dir_exists(fullname) == SUCCESS) {
+			// d_type, not dir_exists(): opendir() also succeeds on a file on
+			// the memory card (mc0:/mc1:), so every file was added as a folder
+			if (dirp->d_type == DT_DIR) {
 				strcat(fullname, "/");
 				walk_zip_directory(startdir, fullname, zipper);
 			} else {

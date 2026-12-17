@@ -259,8 +259,13 @@ int udpfs_vfs_connect(void)
 {
 	int own_screen, ok;
 
+	// a new copy/export (or a reconnect) shouldn't fail at once because an
+	// earlier operation marked the network down
 	if (udpfs_client_is_ready())
+	{
+		net_mark_up();
 		return 1;
+	}
 
 	if (network_up() != 1)
 		return 0;
@@ -272,6 +277,9 @@ int udpfs_vfs_connect(void)
 
 	if (own_screen)
 		stop_loading_screen();
+
+	if (ok)
+		net_mark_up();
 
 	LOG("UDPFS server %s", ok ? "found" : "not found");
 	return ok;
@@ -343,7 +351,10 @@ static int slot_bread(slot_t* s, uint32_t sector, uint32_t count, void* buf)
 	int n;
 
 	if (net_is_down())
+	{
+		errno = EIO;
 		return -1;
+	}
 
 	n = udpfs_client_bread(s->handle, sector, count, buf);
 
@@ -359,6 +370,9 @@ static int slot_bread(slot_t* s, uint32_t sector, uint32_t count, void* buf)
 		n = udpfs_client_bread(s->handle, sector, count, buf);
 		s->srv_pos = -1;	// slot_reopen() left it at 0
 	}
+
+	if (n < 0)
+		errno = EIO;
 
 	return n;
 }
@@ -736,12 +750,12 @@ static int slot_close(slot_t* s)
 	for (;;)
 	{
 		c = udpfs_client_close(s->handle);
-		if (c != -1 || !is_write(s) || r != 0 || net_is_down() ||
+		if (c != UDPFS_E_NET || !is_write(s) || r != 0 || net_is_down() ||
 			udpfs_client_ticks_ms() - t0 > CLOSE_BUDGET_MS)
 			break;
 		retry_pause();
 	}
-	if (c == -1)
+	if (c == UDPFS_E_NET)
 		net_mark_down();
 
 	// a file open for writing that the server never saw closed stays locked there

@@ -101,7 +101,7 @@ int udpfs_client_mkdir(const char *path);
 int udpfs_client_remove(const char *path);
 int udpfs_client_rmdir(const char *path);
 
-/* CLOSE: 0, -errno, or -1 if the server does not answer. */
+/* CLOSE: 0, -errno from the server, or UDPFS_E_NET if it does not answer. */
 int udpfs_client_close(int handle);
 
 #ifdef UDPFS_HOST

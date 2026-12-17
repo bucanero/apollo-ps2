@@ -913,10 +913,11 @@ static int close_nl(int handle)
     req[0] = UDPFS_MSG_CLOSE_REQ;
     put32(req + 4, (uint32_t)handle);
 
+    /* UDPFS_E_NET, not -1: -1 is a valid -errno from the server (-EPERM) */
     if (send_and_wait(req, sizeof(req), UDPFS_TMO_FAST_MS) != 0)
-        return -1;
+        return UDPFS_E_NET;
     if (g_rx_data_len < 8 || g_rx_data[0] != UDPFS_MSG_CLOSE_REPLY)
-        return -1;
+        return UDPFS_E_NET;
     return ((int32_t)get32(g_rx_data + 4) < 0) ? (int32_t)get32(g_rx_data + 4) : 0;
 }
 
@@ -1167,5 +1168,5 @@ int udpfs_client_rmdir(const char *path)
 
 int udpfs_client_close(int handle)
 {
-    WRAP(int, -1, close_nl(handle));
+    WRAP(int, UDPFS_E_NET, close_nl(handle));
 }

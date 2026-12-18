@@ -55,6 +55,7 @@ enum storage_enum
     STORAGE_MASS,
     STORAGE_HOST,
     STORAGE_MX4SIO,
+    STORAGE_UDPFS,
 };
 
 enum save_sort_enum

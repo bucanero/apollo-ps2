@@ -353,7 +353,14 @@ int exportPSV(const char *save, const char* psv_path)
 		free(data);
 	}
 
-	fclose(psvFile);
+	// a write error, or a close that can't write out the rest (e.g. a network file)
+	ret = !ferror(psvFile);
+	if (fclose(psvFile) != 0 || !ret)
+	{
+		LOG("Failed to write %s", filePath);
+		return 0;
+	}
+
 	psv_resign(filePath);
 
 	return 1;

@@ -155,6 +155,7 @@ static void zipSave(const save_entry_t* entry, int dst)
 	char* export_file;
 	char* tmp;
 	uint32_t fid;
+	int ok;
 
 	_set_dest_path(exp_path, dst, EXPORT_PATH);
 	if (mkdirs(exp_path) != SUCCESS)
@@ -172,27 +173,32 @@ static void zipSave(const save_entry_t* entry, int dst)
 	*strrchr(tmp, '/') = 0;
 	*strrchr(tmp, '/') = 0;
 
-	zip_directory(tmp, entry->path, export_file);
+	ok = zip_directory(tmp, entry->path, export_file);
 
 	sprintf(export_file, "%s%08x.txt", exp_path, apollo_config.user_id);
 	FILE* f = fopen(export_file, "a");
 	if (f)
 	{
-		fprintf(f, "%08d.zip=[%s] %s\n", fid, entry->title_id, entry->name);
+		if (ok) fprintf(f, "%08d.zip=[%s] %s\n", fid, entry->title_id, entry->name);
 		fclose(f);
 	}
 
+	stop_loading_screen();
+
+	if (ok)
+		show_message("%s\n%s%08d.zip", _("Zip file successfully saved to:"), exp_path, fid);
+	else
+		show_message(_("Error! File %s couldn't be exported"), export_file);
+
 	free(export_file);
 	free(tmp);
-
-	stop_loading_screen();
-	show_message("%s\n%s%08d.zip", _("Zip file successfully saved to:"), exp_path, fid);
 }
 
 static void copySave(const save_entry_t* save, int dev)
 {
 	char* copy_path;
 	char exp_path[256];
+	int ret;
 
 	_set_dest_path(exp_path, dev, PS2_SAVES_PATH_USB);
 	if (strncmp(save->path, exp_path, strlen(exp_path)) == 0)
@@ -212,12 +218,15 @@ static void copySave(const save_entry_t* save, int dev)
 	asprintf(&copy_path, "%s%s/", exp_path, save->dir_name);
 
 	LOG("Copying <%s> to %s...", save->path, copy_path);
-	copy_directory(save->path, save->path, copy_path);
+	ret = (copy_directory(save->path, save->path, copy_path) == SUCCESS);
 
 	free(copy_path);
 
 	stop_loading_screen();
-	show_message("%s\n%s", _("Files successfully copied to:"), exp_path);
+	if (ret)
+		show_message("%s\n%s", _("Files successfully copied to:"), exp_path);
+	else
+		show_message("%s\n%s", _("Error! Can't copy Save-game folder:"), save->path);
 }
 
 static int _copy_save_memcard(const save_entry_t* save, int dev)

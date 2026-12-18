@@ -25,6 +25,7 @@
 
 #define _GNU_SOURCE
 #include <stdio.h>
+#include "udpfs_vfs.h"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -344,6 +345,9 @@ FILE* __wrap_fopen(const char *path, const char *mode)
 	if (ramcache_is_path(path))
 		return ram_fopen(path, mode);
 
+	if (udpfs_vfs_is_path(path))
+		return udpfs_vfs_fopen(path, mode);
+
 	return __real_fopen(path, mode);
 }
 
@@ -357,6 +361,9 @@ int __wrap_stat(const char *path, struct stat *st)
 		st->st_mode = S_IFDIR | 0777;
 		return 0;
 	}
+
+	if (udpfs_vfs_is_path(path))
+		return udpfs_vfs_stat(path, st);
 
 	if (!ramcache_is_path(path))
 		return __real_stat(path, st);
@@ -399,17 +406,23 @@ static int ram_remove(const char* path)
 
 int __wrap_remove(const char *path)
 {
+	if (udpfs_vfs_is_path(path))
+		return udpfs_vfs_remove(path);
+
 	return ramcache_is_path(path) ? ram_remove(path) : __real_remove(path);
 }
 
 int __wrap_unlink(const char *path)
 {
+	if (udpfs_vfs_is_path(path))
+		return udpfs_vfs_remove(path);
+
 	return ramcache_is_path(path) ? ram_remove(path) : __real_unlink(path);
 }
 
 int __wrap_chmod(const char *path, mode_t mode)
 {
-	if (is_cache_dir(path) || ramcache_is_path(path))
+	if (is_cache_dir(path) || ramcache_is_path(path) || udpfs_vfs_is_path(path))
 		return 0;
 
 	return __real_chmod(path, mode);
@@ -419,6 +432,9 @@ int __wrap_mkdir(const char *path, mode_t mode)
 {
 	if (is_cache_dir(path))
 		return 0;
+
+	if (udpfs_vfs_is_path(path))
+		return udpfs_vfs_mkdir(path);
 
 	return __real_mkdir(path, mode);
 }
@@ -478,6 +494,9 @@ int __wrap_open(const char *path, int flags, ...)
 	if (ramcache_is_path(path))
 		return ram_open(path, flags);
 
+	if (udpfs_vfs_is_path(path))
+		return udpfs_vfs_open(path, flags);
+
 	if (flags & O_CREAT)
 	{
 		va_start(ap, flags);
@@ -492,6 +511,9 @@ ssize_t __wrap_read(int fd, void *buf, size_t n)
 {
 	ram_handle_t* h = get_fd(fd);
 
+	if (!h && udpfs_vfs_is_fd(fd))
+		return udpfs_vfs_read(fd, buf, n);
+
 	return h ? ram_read(h, buf, n) : __real_read(fd, buf, n);
 }
 
@@ -504,6 +526,9 @@ off_t __wrap_lseek(int fd, off_t off, int whence)
 	off_t pos = off;
 #endif
 
+	if (!h && udpfs_vfs_is_fd(fd))
+		return udpfs_vfs_lseek(fd, off, whence);
+
 	if (!h)
 		return __real_lseek(fd, off, whence);
 
@@ -513,6 +538,9 @@ off_t __wrap_lseek(int fd, off_t off, int whence)
 int __wrap_close(int fd)
 {
 	ram_handle_t* h = get_fd(fd);
+
+	if (!h && udpfs_vfs_is_fd(fd))
+		return udpfs_vfs_close(fd);
 
 	if (!h)
 		return __real_close(fd);

@@ -9,6 +9,7 @@
 #include <zip.h>
 #include "saves.h"
 #include "mx4sio.h"
+#include "udpfs_vfs.h"
 #include "common.h"
 #include "settings.h"
 #include "utils.h"
@@ -167,6 +168,18 @@ static void _appendMx4sioOption(list_t* opts, const char* name, char value)
 	list_append(opts, optval);
 }
 
+// The UDPFS server is always offered as a destination: it is looked up (and the
+// network brought up) when the option is used, see _set_dest_path() in exec_cmd.c
+static void _appendUdpfsOption(list_t* opts, const char* name, char value)
+{
+	option_value_t* optval;
+
+	optval = malloc(sizeof(option_value_t));
+	asprintf(&optval->name, "%s (%s)", name, UDPFS_PATH);
+	asprintf(&optval->value, "%c%c", value, STORAGE_UDPFS);
+	list_append(opts, optval);
+}
+
 static option_entry_t* _createExtOptions(int count, const char* name, char value)
 {
 	option_value_t* optval;
@@ -183,6 +196,7 @@ static option_entry_t* _createExtOptions(int count, const char* name, char value
 	list_append(options[0].opts, optval);
 
 	_appendMx4sioOption(options[0].opts, name, value);
+	_appendUdpfsOption(options[0].opts, name, value);
 
 	return options;
 }
@@ -1234,6 +1248,7 @@ int ReadDatabaseSaves(save_entry_t * game)
 		asprintf(&optval->value, "%c%c", CMD_DOWNLOAD_USB, STORAGE_HOST);
 		list_append(item->options[0].opts, optval);
 		_appendMx4sioOption(item->options[0].opts, _("Copy to Storage"), CMD_DOWNLOAD_USB);
+		_appendUdpfsOption(item->options[0].opts, _("Copy to Storage"), CMD_DOWNLOAD_USB);
 		list_append(game->codes, item);
 
 		LOG("[%s%s] %s", game->path, item->file, item->name + 1);

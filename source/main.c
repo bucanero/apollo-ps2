@@ -20,6 +20,7 @@
 #include "saves.h"
 #include "ramcache.h"
 #include "mx4sio.h"
+#include "udpfs_vfs.h"
 #include "music.h"
 #include "utils.h"
 #include "common.h"
@@ -419,6 +420,14 @@ void update_usb_path(char* path)
 	// the SD card is one of the "massN:" units
 	if (strcmp(path, MX4SIO_PATH) == 0 && !mx4sio_get_path(path, sizeof(((save_list_t*)0)->path)))
 	{
+		path[0] = 0;
+		return;
+	}
+
+	// the UDPFS server: brings the network up and looks for it (once)
+	if (strcmp(path, UDPFS_PATH) == 0 && !udpfs_vfs_connect())
+	{
+		show_message("%s\n%s", _("UDPFS server not found."), _("Check the network and UDPFSCONFIG.DAT"));
 		path[0] = 0;
 		return;
 	}

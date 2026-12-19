@@ -836,6 +836,18 @@ msgstr "セーブデータを並び替える"
 msgid "External Saves Source"
 msgstr "外部セーブデータソース"
 
+#: settings.c:22 settings.c:26
+msgid "Auto-detect"
+msgstr "自動検出"
+
+#: main.c:458
+msgid "MX4SIO SD card (mx4sio:/)"
+msgstr "MX4SIO SDカード (mx4sio:/)"
+
+#: main.c:459
+msgid "UDPFS server (udpfs:/)"
+msgstr "UDPFSサーバー (udpfs:/)"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "ビデオモード (再起動後)"

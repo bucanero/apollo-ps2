@@ -836,6 +836,18 @@ msgstr "Spielstände sortieren"
 msgid "External Saves Source"
 msgstr "Quelle externer Spielstände"
 
+#: settings.c:22 settings.c:26
+msgid "Auto-detect"
+msgstr "Automatisch erkennen"
+
+#: main.c:458
+msgid "MX4SIO SD card (mx4sio:/)"
+msgstr "MX4SIO-SD-Karte (mx4sio:/)"
+
+#: main.c:459
+msgid "UDPFS server (udpfs:/)"
+msgstr "UDPFS-Server (udpfs:/)"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Videomodus (nach Neustart)"

@@ -839,6 +839,18 @@ msgstr ""
 msgid "External Saves Source"
 msgstr ""
 
+#: settings.c:22 settings.c:26
+msgid "Auto-detect"
+msgstr ""
+
+#: main.c:458
+msgid "MX4SIO SD card (mx4sio:/)"
+msgstr ""
+
+#: main.c:459
+msgid "UDPFS server (udpfs:/)"
+msgstr ""
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr ""

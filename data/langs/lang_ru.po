@@ -836,6 +836,18 @@ msgstr "Сортировка сохранений"
 msgid "External Saves Source"
 msgstr "Источник внешних сохранений"
 
+#: settings.c:22 settings.c:26
+msgid "Auto-detect"
+msgstr "Автоопределение"
+
+#: main.c:458
+msgid "MX4SIO SD card (mx4sio:/)"
+msgstr "SD-карта MX4SIO (mx4sio:/)"
+
+#: main.c:459
+msgid "UDPFS server (udpfs:/)"
+msgstr "Сервер UDPFS (udpfs:/)"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Видеорежим (после перезапуска)"

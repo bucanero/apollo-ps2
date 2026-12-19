@@ -414,9 +414,76 @@ static void LoadSounds(void)
 		LOG("[ERROR] Failed to start background music");
 }
 
+// The External Saves source picked this session, when the setting is
+// Auto-detect: an index into Settings' list (-1: none)
+static int usb_pick = -1;
+
+static int usb_source(void)
+{
+	return (apollo_config.storage != STORAGE_AUTO) ? apollo_config.storage : usb_pick;
+}
+
+// The External Saves source folder ("mass:/"), NULL if there's none yet
+const char* usb_source_name(void)
+{
+	return (usb_source() > 0) ? menu_options[3].options[usb_source()] : NULL;
+}
+
+// Forget the source picked this session (Settings changed it)
+void reset_usb_source(void)
+{
+	usb_pick = -1;
+}
+
+/*
+ * External Saves is opened with no list loaded (the first time, or after
+ * Settings changed the source), or refreshed. A source set in Settings is
+ * read as it is; with Auto-detect, every source is offered, and the one picked
+ * is read (update_usb_path). They aren't looked for first: the MX4SIO driver
+ * takes Memory Card slot 2 for good, and UDPFS brings the network up and
+ * searches for the server, so that's only done for the one picked. Returns 0
+ * if the user cancelled.
+ */
+int select_usb_source(void)
+{
+	static const struct {
+		const char* dev;
+		const char* label;
+	} ext_dev[] = {
+		{ USB_PATH,    _i18n("USB Storage (mass:/)") },
+		{ HOST_PATH,   _i18n("Host (host:/)") },
+		{ DISC_PATH,   _i18n("Apollo Disc (cdfs:/)") },
+		{ MX4SIO_PATH, _i18n("MX4SIO SD card (mx4sio:/)") },
+		{ UDPFS_PATH,  _i18n("UDPFS server (udpfs:/)") },
+	};
+	const char* labels[countof(ext_dev) + 1];
+	int sel;
+
+	if (apollo_config.storage != STORAGE_AUTO)
+		return 1;
+
+	for (int i = 0; i < countof(ext_dev); i++)
+		labels[i] = _(ext_dev[i].label);
+	labels[countof(ext_dev)] = NULL;
+
+	if ((sel = show_multi_dialog(labels, _("External Saves Source"))) < 0)
+		return 0;
+
+	// the source's index in Settings' list
+	for (usb_pick = 1; menu_options[3].options[usb_pick]; usb_pick++)
+		if (strcmp(menu_options[3].options[usb_pick], ext_dev[sel].dev) == 0)
+			break;
+
+	return 1;
+}
+
 void update_usb_path(char* path)
 {
-	sprintf(path, "%s", menu_options[3].options[apollo_config.storage]);
+	path[0] = 0;
+	if (!usb_source_name())
+		return;
+
+	sprintf(path, "%s", usb_source_name());
 
 	// the SD card is one of the "massN:" units
 	if (strcmp(path, MX4SIO_PATH) == 0 && !mx4sio_get_path(path, sizeof(((save_list_t*)0)->path)))

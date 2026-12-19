@@ -1020,3 +1020,43 @@ msgstr "Partidas subidas al FTP"
 
 msgid "No saves selected"
 msgstr "No hay partidas seleccionadas"
+
+#: saves.c
+msgid "LAN Save Sharing: Connect to a host"
+msgstr "Compartir partidas en LAN: Conectar a un host"
+
+#: saves.c
+msgid "LAN Save Sharing: Start host mode"
+msgstr "Compartir partidas en LAN: Iniciar modo host"
+
+#: exec_cmd.c
+msgid "Sharing saves on the LAN."
+msgstr "Compartiendo partidas en la LAN."
+
+#: exec_cmd.c
+msgid "Host IP:"
+msgstr "IP del host:"
+
+#: exec_cmd.c
+msgid "Other Apollo apps can now connect to this system."
+msgstr "Otras apps de Apollo ya pueden conectarse a este sistema."
+
+#: exec_cmd.c
+msgid "Select a host"
+msgstr "Selecciona un host"
+
+#: exec_cmd.c
+msgid "Enter host IP manually"
+msgstr "Introducir IP del host manualmente"
+
+#: exec_cmd.c
+msgid "Enter the host's IP address"
+msgstr "Introduce la dirección IP del host"
+
+#: exec_cmd.c
+msgid "Error! Invalid IP address:"
+msgstr "¡Error! Dirección IP no válida:"
+
+#: exec_cmd.c
+msgid "Error! The host isn't answering:"
+msgstr "¡Error! El host no responde:"

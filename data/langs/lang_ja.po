@@ -1020,3 +1020,43 @@ msgstr "セーブデータをFTPにアップロードしました"
 
 msgid "No saves selected"
 msgstr "セーブデータが選択されていません"
+
+#: saves.c
+msgid "LAN Save Sharing: Connect to a host"
+msgstr "LANセーブデータ共有：ホストに接続"
+
+#: saves.c
+msgid "LAN Save Sharing: Start host mode"
+msgstr "LANセーブデータ共有：ホストモードを開始"
+
+#: exec_cmd.c
+msgid "Sharing saves on the LAN."
+msgstr "LANでセーブデータを共有しています。"
+
+#: exec_cmd.c
+msgid "Host IP:"
+msgstr "ホストIP:"
+
+#: exec_cmd.c
+msgid "Other Apollo apps can now connect to this system."
+msgstr "他のApolloアプリからこのシステムに接続できます。"
+
+#: exec_cmd.c
+msgid "Select a host"
+msgstr "ホストを選択"
+
+#: exec_cmd.c
+msgid "Enter host IP manually"
+msgstr "ホストIPを手動で入力"
+
+#: exec_cmd.c
+msgid "Enter the host's IP address"
+msgstr "ホストのIPアドレスを入力"
+
+#: exec_cmd.c
+msgid "Error! Invalid IP address:"
+msgstr "エラー!無効なIPアドレス:"
+
+#: exec_cmd.c
+msgid "Error! The host isn't answering:"
+msgstr "エラー!ホストが応答しません:"

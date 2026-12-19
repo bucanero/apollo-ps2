@@ -219,7 +219,11 @@ int copy_directory(const char* startdir, const char* inputdir, const char* outpu
 
 			if (dirp->d_type == DT_DIR) {
 				strcat(fullname, "/");
-				copy_directory(startdir, fullname, outputdir);
+				if (copy_directory(startdir, fullname, outputdir) != SUCCESS)
+				{
+					closedir(dp);
+					return FAILED;
+				}
 			} else {
 				snprintf(out_name, sizeof(out_name), "%s%s", outputdir, &fullname[len]);
 				if (copy_file(fullname, out_name) != SUCCESS)

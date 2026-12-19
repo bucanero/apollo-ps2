@@ -1020,3 +1020,43 @@ msgstr "Voer de URL van de online database in"
 
 msgid "Online database URL changed to:"
 msgstr "URL van online database gewijzigd in:"
+
+#: saves.c
+msgid "LAN Save Sharing: Connect to a host"
+msgstr "LAN-savedeling: Verbinden met een host"
+
+#: saves.c
+msgid "LAN Save Sharing: Start host mode"
+msgstr "LAN-savedeling: Hostmodus starten"
+
+#: exec_cmd.c
+msgid "Sharing saves on the LAN."
+msgstr "Saves worden gedeeld op het LAN."
+
+#: exec_cmd.c
+msgid "Host IP:"
+msgstr "Host-IP:"
+
+#: exec_cmd.c
+msgid "Other Apollo apps can now connect to this system."
+msgstr "Andere Apollo-apps kunnen nu verbinding maken met dit systeem."
+
+#: exec_cmd.c
+msgid "Select a host"
+msgstr "Selecteer een host"
+
+#: exec_cmd.c
+msgid "Enter host IP manually"
+msgstr "Host-IP handmatig invoeren"
+
+#: exec_cmd.c
+msgid "Enter the host's IP address"
+msgstr "Voer het IP-adres van de host in"
+
+#: exec_cmd.c
+msgid "Error! Invalid IP address:"
+msgstr "Fout! Ongeldig IP-adres:"
+
+#: exec_cmd.c
+msgid "Error! The host isn't answering:"
+msgstr "Fout! De host reageert niet:"

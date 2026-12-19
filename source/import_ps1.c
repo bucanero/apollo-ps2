@@ -161,8 +161,15 @@ int exportMCS(const char* path, const char* fname, const char* dstName)
 
     fwrite(mcshdr, sizeof(mcshdr), 1, pf);
     fwrite(input, sz, 1, pf);
-    fclose(pf);
     free(input);
+
+    // a write error, or a close that can't write out the rest (e.g. a network file)
+    int ok = !ferror(pf);
+    if (fclose(pf) != 0 || !ok)
+    {
+        LOG("Failed to write %s", dstName);
+        return 0;
+    }
 
     LOG("MCS generated successfully: %s", dstName);
     return 1;

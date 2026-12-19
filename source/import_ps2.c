@@ -1141,7 +1141,14 @@ int exportPSU(const char *save, const char* psu_path)
                 fputc(0xFF, psuFile);
         }
     }
-    fclose(psuFile);
+
+    // a write error, or a close that can't write out the rest (e.g. a network file)
+    ret = !ferror(psuFile);
+    if (fclose(psuFile) != 0 || !ret)
+    {
+        LOG("Failed to write %s", psu_path);
+        return 0;
+    }
 
     return 1;
 }
@@ -1244,12 +1251,19 @@ int exportCBS(const char *save, const char* cbs_path, const char* title)
     fwrite(&header, 1, sizeof(cbsHeader_t), cbsFile);
     cbsCrypt(dataCompressed, compressedSize);
     fwrite(dataCompressed, 1, compressedSize, cbsFile);
-    fclose(cbsFile);
+
+    // a write error, or a close that can't write out the rest (e.g. a network file)
+    ret = !ferror(cbsFile);
+    if (fclose(cbsFile) != 0)
+        ret = 0;
 
     free(dataBuff);
     free(dataCompressed);
 
-    return 1;
+    if (!ret)
+        LOG("Failed to write %s", cbs_path);
+
+    return ret;
 }
 
 int vmc_import_max(const char *save)

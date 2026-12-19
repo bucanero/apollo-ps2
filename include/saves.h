@@ -1,3 +1,4 @@
+#include <pthread.h>
 #include <apollo.h>
 #include <dbglogger.h>
 #include <mini18n.h>
@@ -122,6 +123,8 @@ enum cmd_code_enum
     CMD_EXTRACT_ARCHIVE,
     CMD_URL_DOWNLOAD,
     CMD_NET_WEBSERVER,
+    CMD_NET_LAN_HOST,
+    CMD_NET_LAN_CONNECT,
 
 // SFO patches
     SFO_UNLOCK_COPY,
@@ -262,6 +265,12 @@ int ReadBackupCodes(save_entry_t * bup);
 
 int network_up(void);
 int network_get_ip(char* ip, size_t len);
+int network_get_netmask(char* mask, size_t len);
+
+// A save's icon as a malloc'd PNG (PS2: its 3D model rendered, PS1: 16x16), or
+// NULL. A save on a virtual card needs that card open. lock (if any) is held
+// while the save is read.
+uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len);
 int http_init(void);
 void http_end(void);
 int http_download(const char* url, const char* filename, const char* local_dst, int show_progress);

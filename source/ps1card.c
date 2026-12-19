@@ -822,8 +822,15 @@ int exportPS1psv(const char* path, const char* fname, const char* dstName)
 
     setPsvHeader(saveName, size, fp);
     fwrite(data, 1, size, fp);
-    fclose(fp);
     free(data);
+
+    // a write error, or a close that can't write out the rest (e.g. a network file)
+    int ok = !ferror(fp);
+    if (fclose(fp) != 0 || !ok)
+    {
+        LOG("Failed to write %s", dstName);
+        return false;
+    }
 
     return psv_resign(dstName);
 }

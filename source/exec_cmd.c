@@ -17,6 +17,7 @@
 #include "udpfs_vfs.h"
 #include "ps2icon.h"
 #include "web.h"
+#include "lan_host.h"
 
 // svpng() writes the PNG to memory (SVPNG_SIZE bytes)
 #define SVPNG_OUTPUT uint8_t** png
@@ -154,6 +155,7 @@ static void zipSave(const save_entry_t* entry, int dst)
 	char* export_file;
 	char* tmp;
 	uint32_t fid;
+	int ok;
 
 	_set_dest_path(exp_path, dst, EXPORT_PATH);
 	if (mkdirs(exp_path) != SUCCESS)
@@ -171,27 +173,32 @@ static void zipSave(const save_entry_t* entry, int dst)
 	*strrchr(tmp, '/') = 0;
 	*strrchr(tmp, '/') = 0;
 
-	zip_directory(tmp, entry->path, export_file);
+	ok = zip_directory(tmp, entry->path, export_file);
 
 	sprintf(export_file, "%s%08x.txt", exp_path, apollo_config.user_id);
 	FILE* f = fopen(export_file, "a");
 	if (f)
 	{
-		fprintf(f, "%08d.zip=[%s] %s\n", fid, entry->title_id, entry->name);
+		if (ok) fprintf(f, "%08d.zip=[%s] %s\n", fid, entry->title_id, entry->name);
 		fclose(f);
 	}
 
+	stop_loading_screen();
+
+	if (ok)
+		show_message("%s\n%s%08d.zip", _("Zip file successfully saved to:"), exp_path, fid);
+	else
+		show_message(_("Error! File %s couldn't be exported"), export_file);
+
 	free(export_file);
 	free(tmp);
-
-	stop_loading_screen();
-	show_message("%s\n%s%08d.zip", _("Zip file successfully saved to:"), exp_path, fid);
 }
 
 static void copySave(const save_entry_t* save, int dev)
 {
 	char* copy_path;
 	char exp_path[256];
+	int ret;
 
 	_set_dest_path(exp_path, dev, PS2_SAVES_PATH_USB);
 	if (strncmp(save->path, exp_path, strlen(exp_path)) == 0)
@@ -211,12 +218,15 @@ static void copySave(const save_entry_t* save, int dev)
 	asprintf(&copy_path, "%s%s/", exp_path, save->dir_name);
 
 	LOG("Copying <%s> to %s...", save->path, copy_path);
-	copy_directory(save->path, save->path, copy_path);
+	ret = (copy_directory(save->path, save->path, copy_path) == SUCCESS);
 
 	free(copy_path);
 
 	stop_loading_screen();
-	show_message("%s\n%s", _("Files successfully copied to:"), exp_path);
+	if (ret)
+		show_message("%s\n%s", _("Files successfully copied to:"), exp_path);
+	else
+		show_message("%s\n%s", _("Error! Can't copy Save-game folder:"), save->path);
 }
 
 static int _copy_save_memcard(const save_entry_t* save, int dev)
@@ -409,8 +419,6 @@ static void extractArchive(const char* file_path)
 #define FTP_TMP_SAVES	APOLLO_LOCAL_CACHE "saves.ftp"
 #define FTP_TMP_SFV		APOLLO_LOCAL_CACHE "sfv.ftp"
 #define FTP_TMP_ICON	APOLLO_LOCAL_CACHE "icon.ftp"
-
-static uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len);
 
 // The saves that can be uploaded: the ones with a .PSV export
 int ftp_can_upload(const save_entry_t* save)
@@ -705,7 +713,7 @@ static int web_save_has_icon(const save_entry_t* item)
 // The save's icon as a malloc'd PNG, or NULL: PS2 saves get the 3D model
 // rendered like in the save list, PS1 saves their 16x16 icon. lock (if any) is
 // held while the save is read.
-static uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len)
+uint8_t* save_icon_png(const save_entry_t* item, pthread_mutex_t* lock, size_t* png_len)
 {
 	uint8_t iconsys[PS2ICON_SYS_SIZE], hdr[0x100];
 	uint8_t *data = NULL, *rgba = NULL, *out, *p;
@@ -917,7 +925,7 @@ static int web_saves_index(const web_saves_t* web, web_response_t* res)
 // http://ps2-ip:8080/mcs/<n>/<name>.mcs   PS1 save <n> as .MCS
 // http://ps2-ip:8080/psv/<n>/<name>.PSV   memory card save <n> or PS1 save <n> as a signed .PSV (PS3 name)
 // http://ps2-ip:8080/file/<n>/<name>      save file <n> (USB: .PSU, .PSV, .MAX, ...) as it is
-// http://ps2-ip:8080/ico/<n>/icon.png     save <n>'s icon
+// http://ps2-ip:8080/icon/<n>/icon0.png   save <n>'s icon
 // POST http://ps2-ip:8080/upload          save files to import (memory card lists only)
 static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_data)
 {
@@ -940,7 +948,7 @@ static int webSavesHandler(web_request_t* req, web_response_t* res, void* usr_da
 		(item = list_get_item(web->list, id)) == NULL || web_save_kinds(item) == NULL)
 		return 0;
 
-	if (strcmp(want, "ico") == 0)
+	if (strcmp(want, "icon") == 0)
 		return web_save_icon(item, res);
 
 	if (!web_save_has_kind(item, want))
@@ -1113,6 +1121,170 @@ static void copyAllSavesUSB(const save_entry_t* save, int dev, int all)
 
 	end_progress_bar();
 	show_message("%d/%d %s\n%s", done, done+err_count, _("Saves copied to:"), dst_path);
+}
+
+static void* ps2_host_callback(int id, uint32_t* size);
+
+static void hostSavesLAN(void)
+{
+	char ip[16] = "", sys_name[64];
+	int ps2, ps1, ok;
+
+	if (!network_up())
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
+	}
+	network_get_ip(ip, sizeof(ip));
+
+	// the PS2 has no system name: empty, unless the host callback gets one
+	snprintf(sys_name, sizeof(sys_name), "%s", (char*) ps2_host_callback(APOLLO_HOST_SYS_NAME, NULL));
+
+	init_loading_screen("Reading saves...");
+	ok = lan_host_start(sys_name);
+	stop_loading_screen();
+
+	if (!ok)
+	{
+		show_message(_("Error starting Web Server!"));
+		return;
+	}
+
+	lan_host_count(&ps2, &ps1);
+	LOG("LAN host on http://%s:8080/db/", ip);
+	show_message("%s\n%s %s\n\nPS2: %d  PS1: %d\n\n%s\n%s",
+		_("Sharing saves on the LAN."), _("Host IP:"), ip, ps2, ps1,
+		_("Other Apollo apps can now connect to this system."), _("Press OK to stop the Server."));
+
+	init_loading_screen("Stopping server...");
+	lan_host_stop();
+	stop_loading_screen();
+}
+
+// Asks for the IP of a host that discovery didn't find, prefilled with this
+// system's subnet ("192.168.1."). The port and path are always the standard
+// ones (see lan_host_url_ip). Returns 1 with the IP, as a.b.c.d, in `ip`.
+static int ask_host_ip(char* ip, size_t len)
+{
+	char text[32] = "", url[64];
+	unsigned int a, b, c, d;
+	char* dot;
+
+	if (lan_local_ip(text, sizeof(text)) && (dot = strrchr(text, '.')) != NULL)
+		dot[1] = 0;
+	else
+		text[0] = 0;
+
+	if (!osk_dialog_get_text(_("Enter the host's IP address"), text, sizeof(text)))
+		return 0;
+
+	if (!lan_host_url_ip(text, url, sizeof(url)) || sscanf(text, "%u.%u.%u.%u", &a, &b, &c, &d) != 4)
+	{
+		show_message("%s\n%s", _("Error! Invalid IP address:"), text);
+		return 0;
+	}
+
+	snprintf(ip, len, "%u.%u.%u.%u", a, b, c, d);
+	return 1;
+}
+
+#define LAN_MAX_HOSTS   8
+
+// Finds the Apollo hosts on the LAN and lets the user pick one. The menu then
+// opens the save database on that host (see lan_connect_request).
+static void connectLAN(void)
+{
+	lan_disc_host_t hosts[LAN_MAX_HOSTS];
+	char labels[LAN_MAX_HOSTS][96];
+	const char* opts[LAN_MAX_HOSTS + 2];
+	char sys_name[64], url[256], ip[16];
+	int n, sel, ok, port = LAN_HOST_PORT;
+
+	if (!network_up())
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
+	}
+
+	snprintf(sys_name, sizeof(sys_name), "%s", (char*) ps2_host_callback(APOLLO_HOST_SYS_NAME, NULL));
+
+	init_loading_screen("Searching for hosts...");
+	n = lan_find_hosts(sys_name, hosts, LAN_MAX_HOSTS);
+	stop_loading_screen();
+
+	if (n < 0)
+	{
+		show_message("%s\n%s", _("Network is not available!"), _("(PS2 Network Adapter and DHCP required)"));
+		return;
+	}
+
+	for (int i = 0; i < n; i++)
+	{
+		char name[48] = "", plat[8] = "?";
+
+		lan_disc_get_field(hosts[i].info, "name", name, sizeof(name));
+		lan_disc_get_field(hosts[i].info, "plat", plat, sizeof(plat));
+		LOG("[LAN client] %s: %s", hosts[i].ip, hosts[i].info);
+
+		if (name[0])
+			snprintf(labels[i], sizeof(labels[i]), "%s - %.28s (%s)", hosts[i].ip, name, plat);
+		else
+			snprintf(labels[i], sizeof(labels[i]), "%s (%s)", hosts[i].ip, plat);
+		opts[i] = labels[i];
+	}
+	opts[n] = _("Enter host IP manually");
+	opts[n + 1] = NULL;
+
+	// the list always ends with "Enter host IP manually": with no host found
+	// (discovery blocked on this network: AP or client isolation, a guest
+	// network...) it's the only option
+	sel = show_multi_dialog(opts, _("Select a host"));
+
+	if (sel < 0)
+		return;
+
+	// the last option: a host's IP, typed in
+	if (sel == n)
+	{
+		if (!ask_host_ip(ip, sizeof(ip)) || !lan_host_url_ip(ip, url, sizeof(url)))
+			return;
+		port = LAN_HOST_PORT;
+	}
+	else
+	{
+		char p[8] = "8080";
+
+		lan_disc_get_field(hosts[sel].info, "port", p, sizeof(p));
+		port = atoi(p);
+		snprintf(ip, sizeof(ip), "%s", hosts[sel].ip);
+		if (!lan_host_url(&hosts[sel], url, sizeof(url)))
+			return;
+	}
+
+	if (strlen(url) >= sizeof(lan_db_url))
+		return;
+
+	// a system that answers discovery may still not serve saves (another
+	// program on the port, a firewall): check before leaving this menu
+	init_loading_screen("Connecting...");
+	{
+		// a short TCP connect first: some systems' HTTP downloads can't time
+		// out while connecting (PS3: curl's sockets stay blocking)
+		ok = lan_disc_tcp_check(ip, port, 3000) &&
+			http_download(url, "", APOLLO_LOCAL_CACHE "lanhost.html", 0);
+	}
+	stop_loading_screen();
+	unlink_secure(APOLLO_LOCAL_CACHE "lanhost.html");
+
+	if (!ok)
+	{
+		show_message("%s\n%s", _("Error! The host isn't answering:"), url);
+		return;
+	}
+
+	LOG("[LAN client] connecting to %s", url);
+	strcpy(lan_db_url, url);
+	lan_connect_request = 1;
 }
 
 static void* ps2_host_callback(int id, uint32_t* size)
@@ -1966,6 +2138,16 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 				enableWebServer(web_simple_handler, NULL, WEB_SERVER_PORT);
 				web_set_root_devices(NULL);
 			}
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_HOST:
+			hostSavesLAN();
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_CONNECT:
+			connectLAN();
 			code->activated = 0;
 			break;
 		default:

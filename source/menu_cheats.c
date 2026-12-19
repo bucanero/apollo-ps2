@@ -517,6 +517,13 @@ static void get_subtitle(const save_list_t* list, char* sub)
     switch (list->icon_id)
     {
         case cat_usb_png_index:
+            if (usb_source_name())
+            {
+                sprintf(sub, _("%ld Saves"), count -1);
+                sprintf(sub + strlen(sub), " (%s)", usb_source_name());
+                break;
+            }
+            // fall through
         case cat_hdd_png_index:
             sprintf(sub, _("%ld Saves"), count -1);
             break;

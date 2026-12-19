@@ -13,6 +13,9 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 * LAN Save Sharing (Network Tools): copy saves between Apollo apps on the same network (PS2, PS3, PS4, PSP, Vita and Dreamcast)
   - "LAN Save Sharing: Start host mode" shares this system's PS2 and PS1 saves (Memory Cards, virtual memory cards and saves on USB) with the other Apollo apps, and shows the host's IP address
   - "LAN Save Sharing: Connect to a host" finds the hosts on the network, and lists the host's PS2 and PS1 saves to download, like the Online Database
+* External Saves source picker: new `Auto-detect` option (the default) in "External Saves Source"
+  - External Saves asks which source to open: USB Storage, Host, Apollo Disc, MX4SIO SD card or UDPFS server
+  - Refresh (`SQUARE`) asks again, and the source in use is shown next to the save count (e.g. `12 Saves (mass:/)`)
 
 ### Fixed
 
@@ -20,7 +23,7 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 
 ### Misc
 
-* Add missing translation strings (LAN Save Sharing, FTP Server, Settings)
+* Add missing translation strings (LAN Save Sharing, FTP Server, Settings, `Auto-detect`)
 
 ---
 

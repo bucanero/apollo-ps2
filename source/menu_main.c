@@ -316,6 +316,10 @@ static void SetMenu(int id)
 			break;
 
 		case MENU_USB_SAVES: //USB saves Menu
+			// no list yet: with Auto-detect, pick the source first
+			if (!usb_saves.list && !select_usb_source())
+				return;
+
 			if (!usb_saves.list && !ReloadUserSaves(&usb_saves))
 				return;
 			
@@ -644,7 +648,9 @@ static void doSaveMenu(save_list_t * save_list)
 		if (selected_entry->type != FILE_TYPE_MENU)
 			selected_entry->flags ^= SAVE_FLAG_SELECTED;
 	}
-	else if (ps2PadGetButtonPressed(PAD_SQUARE) && !ReloadUserSaves(save_list))
+	// External Saves: with Auto-detect, the source is picked again (cancel keeps the list)
+	else if (ps2PadGetButtonPressed(PAD_SQUARE) && (save_list != &usb_saves || select_usb_source()) &&
+		!ReloadUserSaves(save_list))
 	{
 		SetMenu(MENU_MAIN_SCREEN);
 		return;

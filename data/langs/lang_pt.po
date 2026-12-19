@@ -836,6 +836,18 @@ msgstr "Ordenar dados salvos"
 msgid "External Saves Source"
 msgstr "Fonte de dados salvos externos"
 
+#: settings.c:22 settings.c:26
+msgid "Auto-detect"
+msgstr "Detecção Automática"
+
+#: main.c:458
+msgid "MX4SIO SD card (mx4sio:/)"
+msgstr "Cartão SD MX4SIO (mx4sio:/)"
+
+#: main.c:459
+msgid "UDPFS server (udpfs:/)"
+msgstr "Servidor UDPFS (udpfs:/)"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Modo de vídeo (ao reiniciar)"

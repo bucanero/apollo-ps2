@@ -1005,10 +1005,6 @@ msgstr "Aucune URL de serveur FTP définie"
 msgid "Set it in Settings > Set FTP Server URL"
 msgstr "Définissez-la dans Paramètres > Définir l'URL du serveur FTP"
 
-#: settings.c
-msgid "Update Application Data"
-msgstr "Mettre à jour les Données de l'application"
-
 msgid "Error! Couldn't connect to FTP server"
 msgstr "Erreur ! Impossible de se connecter au serveur FTP"
 

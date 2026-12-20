@@ -1030,10 +1030,6 @@ msgstr ""
 msgid "Check debug logs for more information"
 msgstr ""
 
-#: saves.c
-msgid "Copy save game to Mass Storage"
-msgstr ""
-
 #: exec_cmd.c
 msgid "Do you want to upload %s?"
 msgstr ""
@@ -1100,10 +1096,6 @@ msgstr ""
 
 #: exec_cmd.c menu_main.c
 msgid "Set it in Settings > Set FTP Server URL"
-msgstr ""
-
-#: settings.c
-msgid "Update Application Data"
 msgstr ""
 
 #: saves.c

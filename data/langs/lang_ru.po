@@ -1005,10 +1005,6 @@ msgstr "URL FTP-сервера не задан"
 msgid "Set it in Settings > Set FTP Server URL"
 msgstr "Задайте его в Настройки > Задать URL FTP-сервера"
 
-#: settings.c
-msgid "Update Application Data"
-msgstr "Обновить данные приложения"
-
 msgid "Error! Couldn't connect to FTP server"
 msgstr "Ошибка! Не удалось подключиться к FTP-серверу"
 

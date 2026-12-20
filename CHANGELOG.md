@@ -31,7 +31,7 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 
 ### Misc
 
-* Add missing translation strings (LAN Save Sharing, FTP Server, Settings, `Auto-detect`, UDPFS, `Update Application Data`)
+* Add missing translation strings (LAN Save Sharing, FTP Server, Settings, `Auto-detect`, UDPFS)
 * Video Mode: `Auto` is now shown as `Auto-detect`, translated like the other settings
 
 ---

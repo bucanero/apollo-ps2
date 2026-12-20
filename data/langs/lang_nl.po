@@ -996,10 +996,6 @@ msgstr "Geen FTP-server-URL ingesteld"
 msgid "Set it in Settings > Set FTP Server URL"
 msgstr "Stel deze in via Instellingen > FTP-server-URL instellen"
 
-#: settings.c
-msgid "Update Application Data"
-msgstr "Toepassingsgegevens bijwerken"
-
 msgid "Error! Couldn't connect to FTP server"
 msgstr "Fout! Kan geen verbinding maken met de FTP-server"
 

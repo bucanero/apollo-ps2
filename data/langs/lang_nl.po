@@ -848,6 +848,14 @@ msgstr "MX4SIO SD-kaart (mx4sio:/)"
 msgid "UDPFS server (udpfs:/)"
 msgstr "UDPFS-server (udpfs:/)"
 
+#: main.c exec_cmd.c
+msgid "UDPFS server not found."
+msgstr "UDPFS-server niet gevonden."
+
+#: main.c exec_cmd.c
+msgid "Check the network and UDPFSCONFIG.DAT"
+msgstr "Controleer het netwerk en UDPFSCONFIG.DAT"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Videomodus (na herstart)"
@@ -987,6 +995,10 @@ msgstr "Geen FTP-server-URL ingesteld"
 
 msgid "Set it in Settings > Set FTP Server URL"
 msgstr "Stel deze in via Instellingen > FTP-server-URL instellen"
+
+#: settings.c
+msgid "Update Application Data"
+msgstr "Toepassingsgegevens bijwerken"
 
 msgid "Error! Couldn't connect to FTP server"
 msgstr "Fout! Kan geen verbinding maken met de FTP-server"

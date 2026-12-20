@@ -13,17 +13,26 @@ All notable changes to the `apollo-ps2` project will be documented in this file.
 * LAN Save Sharing (Network Tools): copy saves between Apollo apps on the same network (PS2, PS3, PS4, PSP, Vita and Dreamcast)
   - "LAN Save Sharing: Start host mode" shares this system's PS2 and PS1 saves (Memory Cards, virtual memory cards and saves on USB) with the other Apollo apps, and shows the host's IP address
   - "LAN Save Sharing: Connect to a host" finds the hosts on the network, and lists the host's PS2 and PS1 saves to download, like the Online Database
+* UDPFS server as a storage source (`udpfs:/`): open and copy saves on a PC running `udpfsd`, over the network
+  - The server IP is read from `mc0:/SYS-CONF/UDPFSCONFIG.DAT` (or `mc1:`), or the server is found by broadcast
 * External Saves source picker: new `Auto-detect` option (the default) in "External Saves Source"
   - External Saves asks which source to open: USB Storage, Host, Apollo Disc, MX4SIO SD card or UDPFS server
   - Refresh (`SQUARE`) asks again, and the source in use is shown next to the save count (e.g. `12 Saves (mass:/)`)
+* Apollo Patch Engine v3.0.2
+  - Python: `int.from_bytes()` and `int.to_bytes()` support the `'big'` byte order, and `from_bytes()` reads values larger than 64 bits
+  - Fix MicroPython slices with very large bounds, `int.to_bytes()` with length `0`, and `zlib` running out of memory on large data
+  - Files that fail to write (e.g. a full drive) are reported as an error, instead of a success
+  - Fix Python error handling, which could crash the app (misaligned `setjmp` buffers)
 
 ### Fixed
 
 * Memory Card saves exported to `.zip` had every file stored as an empty folder
+* External Saves showed the saves from the folder the app was started from (e.g. `host:`) when the selected source wasn't available (no USB drive, or MX4SIO with a Memory Card in slot 2)
 
 ### Misc
 
-* Add missing translation strings (LAN Save Sharing, FTP Server, Settings, `Auto-detect`)
+* Add missing translation strings (LAN Save Sharing, FTP Server, Settings, `Auto-detect`, UDPFS, `Update Application Data`)
+* Video Mode: `Auto` is now shown as `Auto-detect`, translated like the other settings
 
 ---
 

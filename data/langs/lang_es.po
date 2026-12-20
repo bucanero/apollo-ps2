@@ -848,6 +848,14 @@ msgstr "Tarjeta SD MX4SIO (mx4sio:/)"
 msgid "UDPFS server (udpfs:/)"
 msgstr "Servidor UDPFS (udpfs:/)"
 
+#: main.c exec_cmd.c
+msgid "UDPFS server not found."
+msgstr "No se encontró el servidor UDPFS."
+
+#: main.c exec_cmd.c
+msgid "Check the network and UDPFSCONFIG.DAT"
+msgstr "Comprueba la red y UDPFSCONFIG.DAT"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Modo de Video (al reiniciar)"
@@ -996,6 +1004,10 @@ msgstr "No hay URL de servidor FTP configurada"
 
 msgid "Set it in Settings > Set FTP Server URL"
 msgstr "Configúrela en Configuración > Configurar URL del servidor FTP"
+
+#: settings.c
+msgid "Update Application Data"
+msgstr "Actualizar Datos de Aplicación"
 
 msgid "Error! Couldn't connect to FTP server"
 msgstr "¡Error! No se pudo conectar al servidor FTP"

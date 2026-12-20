@@ -851,6 +851,14 @@ msgstr ""
 msgid "UDPFS server (udpfs:/)"
 msgstr ""
 
+#: main.c exec_cmd.c
+msgid "UDPFS server not found."
+msgstr ""
+
+#: main.c exec_cmd.c
+msgid "Check the network and UDPFSCONFIG.DAT"
+msgstr ""
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr ""
@@ -1026,10 +1034,6 @@ msgstr ""
 msgid "Copy save game to Mass Storage"
 msgstr ""
 
-#: saves.c
-msgid "Disable Save-game Key Dumper plugin"
-msgstr ""
-
 #: exec_cmd.c
 msgid "Do you want to upload %s?"
 msgstr ""
@@ -1068,10 +1072,6 @@ msgstr ""
 
 #: settings.c
 msgid "FTP server URL cleared"
-msgstr ""
-
-#: saves.c
-msgid "Install Save-game Key Dumper plugin"
 msgstr ""
 
 #: exec_cmd.c menu_main.c

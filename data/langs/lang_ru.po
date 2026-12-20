@@ -848,6 +848,14 @@ msgstr "SD-карта MX4SIO (mx4sio:/)"
 msgid "UDPFS server (udpfs:/)"
 msgstr "Сервер UDPFS (udpfs:/)"
 
+#: main.c exec_cmd.c
+msgid "UDPFS server not found."
+msgstr "Сервер UDPFS не найден."
+
+#: main.c exec_cmd.c
+msgid "Check the network and UDPFSCONFIG.DAT"
+msgstr "Проверьте сеть и UDPFSCONFIG.DAT"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Видеорежим (после перезапуска)"
@@ -996,6 +1004,10 @@ msgstr "URL FTP-сервера не задан"
 
 msgid "Set it in Settings > Set FTP Server URL"
 msgstr "Задайте его в Настройки > Задать URL FTP-сервера"
+
+#: settings.c
+msgid "Update Application Data"
+msgstr "Обновить данные приложения"
 
 msgid "Error! Couldn't connect to FTP server"
 msgstr "Ошибка! Не удалось подключиться к FTP-серверу"

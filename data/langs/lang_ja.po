@@ -848,6 +848,14 @@ msgstr "MX4SIO SDカード (mx4sio:/)"
 msgid "UDPFS server (udpfs:/)"
 msgstr "UDPFSサーバー (udpfs:/)"
 
+#: main.c exec_cmd.c
+msgid "UDPFS server not found."
+msgstr "UDPFSサーバーが見つかりません。"
+
+#: main.c exec_cmd.c
+msgid "Check the network and UDPFSCONFIG.DAT"
+msgstr "ネットワークとUDPFSCONFIG.DATを確認してください"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "ビデオモード (再起動後)"

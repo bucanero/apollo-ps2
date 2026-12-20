@@ -836,6 +836,18 @@ msgstr "Ordenar Partidas"
 msgid "External Saves Source"
 msgstr "Origen de Partidas Externas"
 
+#: settings.c:22 settings.c:26
+msgid "Auto-detect"
+msgstr "Auto-detectar"
+
+#: main.c:458
+msgid "MX4SIO SD card (mx4sio:/)"
+msgstr "Tarjeta SD MX4SIO (mx4sio:/)"
+
+#: main.c:459
+msgid "UDPFS server (udpfs:/)"
+msgstr "Servidor UDPFS (udpfs:/)"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Modo de Video (al reiniciar)"

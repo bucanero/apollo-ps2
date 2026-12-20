@@ -15,6 +15,8 @@ enum app_option_type
     APP_OPTION_CALL,
 };
 
+#define STORAGE_AUTO            0
+
 typedef struct
 {
 	char * name;
@@ -31,7 +33,7 @@ typedef struct __attribute__((packed))
     uint8_t music;
     uint8_t doSort;
     uint8_t doAni;
-    uint8_t storage;
+    uint8_t storage;            // External Saves source (STORAGE_AUTO: Auto-detect)
     uint8_t dbglog;
     uint8_t video_mode;     // VIDEO_MODE_*
     uint32_t user_id;

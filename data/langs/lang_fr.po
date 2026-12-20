@@ -836,6 +836,18 @@ msgstr "Trier les Sauvegardes"
 msgid "External Saves Source"
 msgstr "Source des sauvegardes externes"
 
+#: settings.c:22 settings.c:26
+msgid "Auto-detect"
+msgstr "Détection automatique"
+
+#: main.c:458
+msgid "MX4SIO SD card (mx4sio:/)"
+msgstr "Carte SD MX4SIO (mx4sio:/)"
+
+#: main.c:459
+msgid "UDPFS server (udpfs:/)"
+msgstr "Serveur UDPFS (udpfs:/)"
+
 #: settings.c:51
 msgid "Video Mode (on restart)"
 msgstr "Mode vidéo (au redémarrage)"

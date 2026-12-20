@@ -1280,7 +1280,7 @@ list_t * ReadBackupList(const char* userPath)
 	list_t *list = list_alloc();
 
 	item = _createIconEntry(SAVE_FLAG_ZIP, CHAR_ICON_ZIP, _("Extract Archives (Zip)"));
-	item->path = strdup(menu_options[3].options[apollo_config.storage]);
+	item->path = strdup(usb_source_name() ? usb_source_name() : USB_PATH);
 	item->type = FILE_TYPE_ZIP;
 	list_append(list, item);
 
@@ -1860,7 +1860,8 @@ list_t * ReadUsbList(const char* userPath)
 	code_entry_t *cmd;
 	list_t *list;
 
-	if (dir_exists(userPath) != SUCCESS)
+	// an empty path is no source: opendir("") would read the current folder
+	if (!userPath[0] || dir_exists(userPath) != SUCCESS)
 		return NULL;
 
 	list = list_alloc();
@@ -1906,7 +1907,8 @@ list_t * ReadUserList(const char* userPath)
 	code_entry_t *cmd;
 	list_t *list;
 
-	if (dir_exists(userPath) != SUCCESS)
+	// an empty path is no source: opendir("") would read the current folder
+	if (!userPath[0] || dir_exists(userPath) != SUCCESS)
 		return NULL;
 
 	list = list_alloc();

@@ -17,12 +17,13 @@
 
 
 char *strcasestr(const char *, const char *);
-// New sources go last: apollo_config.storage (saved in SETTINGS.BIN) is an index into this list
-static const char* ext_src[MAX_USB_DEVICES+1] = {USB_PATH, HOST_PATH, DISC_PATH, MX4SIO_PATH, UDPFS_PATH, NULL};
+// New sources go last: apollo_config.storage (saved in SETTINGS.BIN) is an index into this list.
+// Auto-detect (STORAGE_AUTO) looks for the sources each time External Saves is opened.
+static const char* ext_src[] = {_i18n("Auto-detect"), USB_PATH, HOST_PATH, DISC_PATH, MX4SIO_PATH, UDPFS_PATH, NULL};
 // Static text marked with _i18n(): translate_settings() translates it at start-up
 
 static const char* sort_opt[] = {_i18n("Disabled"), _i18n("by Name"), _i18n("by Title ID"), _i18n("by Type"), NULL};
-static const char* const video_opt[] = {"Auto", "NTSC", "PAL", NULL};
+static const char* video_opt[] = {_i18n("Auto-detect"), "NTSC", "PAL", NULL};
 
 menu_option_t menu_options[] = {
 	{ .name = _i18n("Background Music"), 
@@ -104,6 +105,10 @@ void translate_settings(void)
 
 	for (int i = 0; sort_opt[i]; i++)
 		sort_opt[i] = _(sort_opt[i]);
+
+	// "Auto-detect": the devices and video modes are shown as they are
+	ext_src[STORAGE_AUTO] = _(ext_src[STORAGE_AUTO]);
+	video_opt[VIDEO_MODE_AUTO] = _(video_opt[VIDEO_MODE_AUTO]);
 }
 
 
@@ -379,6 +384,7 @@ void storage_callback(int sel)
 	extern save_list_t usb_saves;
 
 	apollo_config.storage = sel;
+	reset_usb_source();
 
 	// External Saves keeps its list: drop it, so the new source is read next time
 	if (usb_saves.list)
@@ -592,6 +598,14 @@ static int read_settings_file(const char* dir, app_config_t* config)
 
 	if (config->video_mode > VIDEO_MODE_PAL)
 		config->video_mode = VIDEO_MODE_AUTO;
+
+	// Before v2.5.0 the External Saves sources had no Auto-detect (index 0 was mass:/):
+	// settings saved by those versions go back to the default source
+	if (version_number(config->app_ver) < version_number("2.5.0"))
+		config->storage = STORAGE_AUTO;
+
+	// saved again with this version
+	strncpy(config->app_ver, APOLLO_VERSION, sizeof(config->app_ver));
 
 	// SETTINGS.BIN written by a build with more External Saves sources (udpfs:/) than this one has
 	for (int n = 0; ; n++)

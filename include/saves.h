@@ -293,6 +293,9 @@ uint8_t* extract_psv(const char* zip_file, uint32_t* out_size);
 
 int show_dialog(int dialog_type, const char * format, ...);
 int show_multi_dialog(const char** options, const char * msg);
+int select_usb_source(void);
+void reset_usb_source(void);
+const char* usb_source_name(void);
 int osk_dialog_get_text(const char* title, char* text, uint32_t size);
 void init_progress_bar(const char* msg);
 void update_progress_bar(uint64_t progress, const uint64_t total_size, const char* msg);
